@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Daggerheart — Criador e Biblioteca de Fichas</title>
+  <meta name="description" content="Criador guiado e gerenciador offline-first de fichas de personagem para Daggerheart RPG (PT-BR) com sincronização via Google/Firebase.">
+  <meta name="theme-color" content="#0d0f17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f17'/%3E%3Cpath d='M32 10 L38 26 L54 32 L38 38 L32 54 L26 38 L10 32 L26 26 Z' fill='%23e5b84b'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%235ce1e6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Barra Superior Global -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-home" class="brand-btn" title="Voltar à Biblioteca">
+        <span class="brand-sigil" aria-hidden="true">✦</span>
+        <span class="brand-text">
+          <strong>DAGGERHEART</strong>
+          <small>Grimório de Fichas</small>
+        </span>
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <span id="net-status" class="status-pill status-online" title="Status de conexão e sincronização">● Online</span>
+      <button id="btn-install-pwa" class="btn btn-ghost btn-sm hidden" title="Instalar aplicativo offline">⬇ Instalar App</button>
+      <div id="auth-area" class="auth-area">
+        <button id="btn-google-login" class="btn btn-gold-outline btn-sm">Entrar com Google</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Container Principal SPA -->
+  <main id="app-main" class="app-main">
+    <!-- VIEW 1: BIBLIOTECA DE FICHAS -->
+    <section id="view-library" class="view active">
+      <div class="library-hero">
+        <div>
+          <h1>Biblioteca de Personagens</h1>
+          <p class="muted">Crie, gerencie e jogue com suas fichas de Daggerheart — 100% funcional sem internet e com sincronização opcional na nuvem.</p>
+        </div>
+        <div class="library-hero-actions">
+          <button id="btn-new-wizard" class="btn btn-primary btn-lg">✦ Nova Ficha (Guiado)</button>
+          <button id="btn-new-quick" class="btn btn-secondary">⚡ Ficha Rápida</button>
+        </div>
+      </div>
+
+      <div class="library-toolbar">
+        <div class="search-wrap">
+          <input id="lib-search" type="search" placeholder="Buscar por nome, classe, ancestralidade..." autocomplete="off">
+        </div>
+        <select id="lib-filter-class" aria-label="Filtrar por classe">
+          <option value="">Todas as Classes</option>
+        </select>
+        <div class="toolbar-actions">
+          <button id="btn-sync-now" class="btn btn-ghost btn-sm hidden" title="Sincronizar biblioteca com a nuvem">↻ Sincronizar</button>
+          <button id="btn-export-all" class="btn btn-ghost btn-sm" title="Exportar backup JSON de todas as fichas">↓ Backup JSON</button>
+          <label class="btn btn-ghost btn-sm file-label" title="Importar ficha ou backup JSON">
+            ↑ Importar JSON
+            <input id="input-import-json" type="file" accept=".json,application/json" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div id="library-grid" class="library-grid"></div>
+      <div id="library-empty" class="empty-state hidden">
+        <div class="empty-sigil">✦</div>
+        <h2>Nenhuma ficha na sua biblioteca</h2>
+        <p class="muted">Comece criando seu primeiro aventureiro pelo Criador Guiado em 7 passos ou importe um arquivo JSON.</p>
+        <button id="btn-empty-new" class="btn btn-primary">✦ Criar Primeira Ficha</button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CRIADOR GUIADO (WIZARD) -->
+    <section id="view-wizard" class="view hidden">
+      <div class="wizard-header">
+        <button id="btn-wizard-cancel" class="btn btn-ghost btn-sm">← Voltar à Biblioteca</button>
+        <h2>Criador Guiado de Personagem</h2>
+        <span id="wizard-step-counter" class="badge badge-gold">Passo 1 de 7</span>
+      </div>
+      <div id="wizard-stepper" class="wizard-stepper"></div>
+      <div id="wizard-body" class="wizard-body"></div>
+      <div class="wizard-footer">
+        <button id="btn-wizard-prev" class="btn btn-secondary">← Anterior</button>
+        <div id="wizard-validation-msg" class="validation-msg"></div>
+        <button id="btn-wizard-next" class="btn btn-primary">Próximo →</button>
+      </div>
+    </section>
+
+    <!-- VIEW 3: FICHA INTERATIVA DO PERSONAGEM -->
+    <section id="view-sheet" class="view hidden">
+      <div id="sheet-header" class="sheet-header"></div>
+      <nav id="sheet-tabs" class="sheet-tabs" role="tablist"></nav>
+      <div id="sheet-content" class="sheet-content"></div>
+    </section>
+  </main>
+
+  <!-- Painel Flutuante / Drawer de Rolagens (Dados de Dualidade & Dano) -->
+  <aside id="dice-drawer" class="dice-drawer hidden" aria-label="Rolador de Dados de Dualidade">
+    <div class="dice-drawer-header">
+      <strong>✦ Dados de Dualidade</strong>
+      <div class="dice-header-btns">
+        <button id="btn-clear-log" class="btn btn-ghost btn-xs" title="Limpar histórico">Limpar</button>
+        <button id="btn-close-dice" class="btn btn-ghost btn-xs" aria-label="Fechar rolador">✕</button>
+      </div>
+    </div>
+    <div id="dice-controls" class="dice-controls"></div>
+    <div id="dice-result-banner" class="dice-result-banner hidden"></div>
+    <div id="dice-log" class="dice-log"></div>
+  </aside>
+
+  <!-- Botão Flutuante para Abrir Rolador quando na Ficha -->
+  <button id="fab-dice" class="fab-dice hidden" title="Abrir Rolador de Dados de Dualidade">
+    <span>✦</span> 2d12
+  </button>
+
+  <!-- Modal Genérico (Repouso, Subir de Nível, Dano, Grimório, Morte, Confirmações) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button id="btn-modal-close" class="btn btn-ghost btn-sm" aria-label="Fechar">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificações -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Firebase SDK Compat (Carrega online; se offline, app continua 100% funcional via localStorage) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Módulos Locais do Aplicativo -->
+  <script defer src="./data.js"></script>
+  <script defer src="./firebase.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>

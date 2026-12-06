@@ -1,0 +1,21 @@
+{
+  "name": "Daggerheart — Criador e Biblioteca de Fichas",
+  "short_name": "Daggerheart",
+  "description": "Criador guiado e gerenciador offline-first de fichas de personagem para Daggerheart RPG (PT-BR) com sincronização em nuvem Firebase.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d0f17",
+  "theme_color": "#0d0f17",
+  "lang": "pt-BR",
+  "categories": ["games", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230d0f17'/%3E%3Ccircle cx='256' cy='256' r='196' fill='none' stroke='%23e5b84b' stroke-width='16'/%3E%3Cpath d='M256 88 L302 224 L424 256 L302 288 L256 424 L210 288 L88 256 L210 224 Z' fill='%23e5b84b'/%3E%3Ccircle cx='256' cy='256' r='36' fill='%230d0f17' stroke='%235ce1e6' stroke-width='10'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
