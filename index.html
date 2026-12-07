@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Daggerheart — Criador e Biblioteca de Fichas</title>
-  <meta name="description" content="Criador guiado, biblioteca offline-first e mesa compartilhada em tempo real para Daggerheart RPG (PT-BR).">
+  <meta name="description" content="Criador guiado, biblioteca offline-first, bestiário e mesa compartilhada em tempo real para Daggerheart RPG (PT-BR).">
   <meta name="theme-color" content="#0d0f17">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -30,6 +30,7 @@
     </div>
 
     <div class="topbar-right">
+      <button id="btn-toggle-sound" class="btn btn-ghost btn-sm" title="Ativar ou silenciar efeitos sonoros">🔊</button>
       <button id="btn-toggle-theme" class="btn btn-ghost btn-sm" title="Alternar tema Obsidiana / Pergaminho">☀ Pergaminho</button>
       <span id="net-status" class="status-pill status-online" title="Status de conexão e sincronização">● Online</span>
       <button id="btn-install-pwa" class="btn btn-ghost btn-sm hidden" title="Instalar aplicativo offline">⬇ Instalar</button>
@@ -103,13 +104,16 @@
       <div id="sheet-content" class="sheet-content"></div>
     </section>
 
-    <!-- VIEW 4: MODO MESA / MESTRE (CAMPANHA COMPARTILHADA + PAINEL LOCAL) -->
+    <!-- VIEW 4: MODO MESA / MESTRE -->
     <section id="view-campaign" class="view hidden">
       <div id="campaign-content"></div>
     </section>
   </main>
 
-  <!-- Painel Flutuante / Drawer de Rolagens (Dados de Dualidade & Dano) -->
+  <!-- Container Dedicado para Impressão / PDF Consolidado (visível apenas no @media print) -->
+  <section id="print-sheet-container" class="print-only" aria-hidden="true"></section>
+
+  <!-- Painel Flutuante / Drawer de Rolagens -->
   <aside id="dice-drawer" class="dice-drawer hidden" aria-label="Rolador de Dados de Dualidade">
     <div class="dice-drawer-header">
       <strong>✦ Dados de Dualidade</strong>
@@ -123,8 +127,8 @@
     <div id="dice-log" class="dice-log"></div>
   </aside>
 
-  <!-- Botão Flutuante para Abrir Rolador quando na Ficha -->
-  <button id="fab-dice" class="fab-dice hidden" title="Abrir Rolador de Dados de Dualidade">
+  <!-- Botão Flutuante para Abrir Rolador -->
+  <button id="fab-dice" class="fab-dice hidden" title="Abrir Rolador de Dados">
     <span>✦</span> 2d12
   </button>
 
@@ -143,7 +147,7 @@
   <!-- Toast de Notificações -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Firebase SDK Compat (Carrega online; se offline, app continua 100% funcional via localStorage) -->
+  <!-- Firebase SDK Compat (Carrega online; offline continua 100% funcional via localStorage) -->
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
