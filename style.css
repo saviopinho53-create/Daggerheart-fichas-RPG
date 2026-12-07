@@ -1353,3 +1353,326 @@ label.field-label {
     color: #111 !important;
   }
 }
+
+
+/* ==========================================================================
+   NAVEGAÇÃO TOPBAR, RETRATOS, CONDIÇÕES, INVENTÁRIO & MODO MESA
+   ========================================================================== */
+.topbar-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+}
+.topbar-nav .btn.nav-active {
+  background: var(--gold-dim);
+  border-color: var(--border-gold);
+  color: var(--gold-bright);
+}
+
+/* Retrato do personagem (avatar customizado) */
+.char-monogram img, .sheet-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+.sheet-crest-btn {
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.sheet-crest-btn:hover { transform: scale(1.05); }
+.sheet-crest-btn::after {
+  content: "📷";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(9, 11, 18, 0.62);
+  font-size: 1.05rem;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.sheet-crest-btn:hover::after { opacity: 1; }
+
+/* Condições de Combate */
+.cond-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.cond-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: rgba(9, 11, 18, 0.55);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cond-chip:hover { border-color: var(--gold); color: var(--text); }
+.cond-chip.active {
+  background: var(--danger-bg);
+  border-color: rgba(244, 63, 94, 0.65);
+  color: #fecdd3;
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.25);
+}
+.cond-chip.active-buff {
+  background: var(--hope-bg);
+  border-color: rgba(92, 225, 230, 0.65);
+  color: var(--hope-bright);
+  box-shadow: var(--hope-glow);
+}
+
+/* Inventário Estruturado */
+.inv-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.inv-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--bg-card), #121625);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.inv-item-info { flex: 1 1 200px; }
+.inv-item-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Modo Mesa / Campanha Compartilhada */
+.campaign-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 22px 24px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(192, 132, 252, 0.16), transparent 55%),
+    radial-gradient(circle at 100% 100%, rgba(229, 184, 75, 0.12), transparent 55%),
+    linear-gradient(145deg, rgba(24, 29, 48, 0.95), rgba(14, 17, 29, 0.98));
+  border: 1px solid var(--border-gold);
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.campaign-hero h1 {
+  margin: 0 0 4px;
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  color: var(--gold-bright);
+}
+.campaign-code-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: rgba(9, 11, 18, 0.8);
+  border: 1.5px solid var(--gold);
+  color: var(--gold-bright);
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.fear-pool-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.fear-pip {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  transform: rotate(45deg);
+  margin: 3px;
+  border: 1.5px solid rgba(192, 132, 252, 0.38);
+  background: rgba(15, 12, 26, 0.85);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  transition: transform 0.12s, background 0.16s, box-shadow 0.16s;
+}
+.fear-pip:hover { transform: rotate(45deg) scale(1.1); border-color: var(--fear-bright); }
+.fear-pip.filled {
+  background: linear-gradient(135deg, #c084fc, #6b21a8);
+  border-color: #f3e8ff;
+  color: #fff;
+  box-shadow: var(--fear-glow);
+}
+
+.countdown-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 11, 18, 0.58);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.countdown-pips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.clock-pip {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-input);
+  cursor: pointer;
+}
+.clock-pip.filled {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  border-color: #fde68a;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}
+
+.party-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.party-card {
+  background: linear-gradient(170deg, var(--bg-card), #121524);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   TEMA PERGAMINHO CLARO (ALTERNATIVO PARA TABLET / DIA / IMPRESSÃO)
+   ========================================================================== */
+[data-theme="light"] {
+  --bg: #f5efe2;
+  --bg-deep: #ebe2ce;
+  --bg-elev: #fbf7ee;
+  --bg-card: #ffffff;
+  --bg-card-2: #f4ecdc;
+  --bg-card-hover: #efe4ce;
+  --bg-input: #fffdf8;
+
+  --border: rgba(102, 78, 46, 0.20);
+  --border-strong: rgba(102, 78, 46, 0.34);
+  --border-gold: rgba(166, 118, 28, 0.52);
+
+  --text: #221a12;
+  --text-soft: #3d3022;
+  --text-muted: #6c5b47;
+  --text-dim: #8c7a64;
+
+  --gold: #a67418;
+  --gold-bright: #8a5c0d;
+  --gold-dim: rgba(166, 116, 24, 0.12);
+  --gold-glow: 0 2px 12px rgba(166, 116, 24, 0.16);
+
+  --hope: #0e7490;
+  --hope-bright: #0c627a;
+  --hope-bg: rgba(14, 116, 144, 0.12);
+  --fear: #7e22ce;
+  --fear-bright: #6b21a8;
+  --fear-bg: rgba(126, 34, 206, 0.11);
+  --danger: #be123c;
+  --danger-bg: rgba(190, 18, 60, 0.10);
+  --success: #047857;
+}
+
+[data-theme="light"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(212, 160, 44, 0.12), transparent 60%),
+    radial-gradient(ellipse 70% 55% at 85% 100%, rgba(14, 116, 144, 0.08), transparent 60%),
+    linear-gradient(180deg, #f7f1e4 0%, #ede3cf 100%);
+}
+[data-theme="light"] .topbar {
+  background: rgba(251, 247, 238, 0.92);
+  box-shadow: 0 4px 16px rgba(60, 42, 18, 0.08);
+}
+[data-theme="light"] .brand-text strong,
+[data-theme="light"] .library-hero h1,
+[data-theme="light"] .sheet-identity h1 {
+  background: none;
+  -webkit-text-fill-color: #6b470c;
+  color: #6b470c;
+}
+[data-theme="light"] .panel,
+[data-theme="light"] .wizard-body,
+[data-theme="light"] .char-card,
+[data-theme="light"] .domain-card,
+[data-theme="light"] .choice-card,
+[data-theme="light"] .weapon-card,
+[data-theme="light"] .feature-block,
+[data-theme="light"] .exp-item,
+[data-theme="light"] .inv-item-row,
+[data-theme="light"] .party-card,
+[data-theme="light"] .modal-card,
+[data-theme="light"] .dice-drawer {
+  background: #fffdf8;
+  box-shadow: 0 4px 14px rgba(60, 42, 18, 0.08);
+}
+[data-theme="light"] .library-hero,
+[data-theme="light"] .sheet-header,
+[data-theme="light"] .campaign-hero {
+  background: linear-gradient(145deg, #fffaf0, #f3e8d2);
+}
+[data-theme="light"] .attr-box,
+[data-theme="light"] .kpi-box {
+  background: linear-gradient(180deg, #fffdf8, #f3ead8);
+}
+[data-theme="light"] .attr-box .attr-val {
+  background: #efe5d1;
+  color: #221a12;
+  box-shadow: none;
+}
+[data-theme="light"] .th-num {
+  background: #f5e6c4;
+  color: #6b470c;
+}
+[data-theme="light"] .char-card-stats,
+[data-theme="light"] .tracker-row,
+[data-theme="light"] .countdown-card,
+[data-theme="light"] .preview-box,
+[data-theme="light"] .log-entry,
+[data-theme="light"] .library-toolbar,
+[data-theme="light"] .sheet-tabs,
+[data-theme="light"] .wizard-footer {
+  background: #f4ecdc;
+}
+[data-theme="light"] .pip,
+[data-theme="light"] .fear-pip,
+[data-theme="light"] .clock-pip {
+  background: #fffdf8;
+}
+[data-theme="light"] .btn-secondary {
+  background: #f4ecdc;
+  color: #221a12;
+}
+[data-theme="light"] .btn-danger { color: #9f1239; }
+[data-theme="light"] .domain-card h4 { color: #221a12; }
+[data-theme="light"] .cond-chip { background: #f4ecdc; color: #5c4b37; }
+[data-theme="light"] .cond-chip.active { background: rgba(190,18,60,0.14); color: #9f1239; }
+[data-theme="light"] .fab-dice { background: #fffaf0; color: #6b470c; }
