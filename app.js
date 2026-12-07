@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAGGERHEART — APP CONTROLLER (PWA OFFLINE-FIRST + FIREBASE SYNC)
+   DAGGERHEART — APP CONTROLLER (PWA OFFLINE-FIRST + FIREBASE + MESA AO VIVO)
    ========================================================================== */
 
 (function () {
@@ -8,10 +8,11 @@
   const DATA = window.DH_DATA;
   const FB = window.DH_FIREBASE;
   const STORAGE_KEY = "daggerheart_library_v1";
+  const THEME_KEY = "daggerheart_theme_v1";
+  const CAMPAIGN_LOCAL_KEY = "daggerheart_campaign_local_v1";
 
-  // Estado Global do App
   const state = {
-    view: "library", // "library" | "wizard" | "sheet"
+    view: "library", // "library" | "wizard" | "sheet" | "campaign"
     characters: [],
     activeId: null,
     activeTab: "combate",
@@ -21,7 +22,14 @@
     rollLog: [],
     deferredInstallPrompt: null,
     diceOpen: false,
-    diceSelectedAttr: "agilidade"
+    diceSelectedAttr: "agilidade",
+    // Modo Mesa / Campanha
+    campaignCode: "",
+    campaignData: null,
+    campaignMembers: [],
+    campaignLinkedCharId: "",
+    campaignUnsub: null,
+    localGm: { fearPool: 2, countdowns: [] }
   };
 
   // =========================================================================
@@ -76,20 +84,37 @@
     return DATA.communities.find((c) => c.id === id) || DATA.communities[0];
   }
 
-  function getWeaponPrimary(id) {
-    return DATA.weaponsPrimary.find((w) => w.id === id) || null;
+  function getAllPrimaryWeapons(char) {
+    return [...DATA.weaponsPrimary, ...((char && char.customWeaponsPrimary) || [])];
   }
 
-  function getWeaponSecondary(id) {
-    return DATA.weaponsSecondary.find((w) => w.id === id) || null;
+  function getAllSecondaryWeapons(char) {
+    return [...DATA.weaponsSecondary, ...((char && char.customWeaponsSecondary) || [])];
   }
 
-  function getArmor(id) {
-    return DATA.armors.find((a) => a.id === id) || DATA.armors[0];
+  function getAllArmors(char) {
+    return [...DATA.armors, ...((char && char.customArmors) || [])];
+  }
+
+  function getWeaponPrimary(id, char) {
+    return getAllPrimaryWeapons(char).find((w) => w.id === id) || null;
+  }
+
+  function getWeaponSecondary(id, char) {
+    return getAllSecondaryWeapons(char).find((w) => w.id === id) || null;
+  }
+
+  function getArmor(id, char) {
+    return getAllArmors(char).find((a) => a.id === id) || DATA.armors[0];
   }
 
   function getCardById(id) {
     return DATA.domainCards.find((c) => c.id === id) || null;
+  }
+
+  function attrKeyFromLabel(label) {
+    const found = DATA.attributes.find((a) => a.label.toLowerCase() === String(label || "").toLowerCase());
+    return found ? found.key : "agilidade";
   }
 
   function toast(msg) {
@@ -98,28 +123,91 @@
     el.className = "toast";
     el.textContent = msg;
     box.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    setTimeout(() => el.remove(), 3300);
+  }
+
+  function slugify(s) {
+    return (s || "ficha").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ficha";
+  }
+
+  function downloadJson(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Compressão local de retrato em 160x160 JPEG (~12 KB) para 100% offline + Firestore leve
+  function compressAvatarFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Falha ao ler imagem."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Imagem inválida."));
+        img.onload = () => {
+          const size = 160;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   // =========================================================================
-  // CÁLCULOS DERIVADOS DA FICHA (REGRAS OFICIAIS DAGGERHEART PT-BR)
+  // TEMA OBSIDIANA / PERGAMINHO CLARO
+  // =========================================================================
+  function applyTheme(theme) {
+    const isLight = theme === "light";
+    if (isLight) document.documentElement.setAttribute("data-theme", "light");
+    else document.documentElement.removeAttribute("data-theme");
+    localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+
+    const btn = $("btn-toggle-theme");
+    if (btn) btn.textContent = isLight ? "🌙 Obsidiana" : "☀ Pergaminho";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isLight ? "#f5efe2" : "#0d0f17");
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY) || "dark";
+    applyTheme(saved);
+    $("btn-toggle-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+      applyTheme(cur === "light" ? "dark" : "light");
+    });
+  }
+
+  // =========================================================================
+  // CÁLCULOS DERIVADOS DA FICHA
   // =========================================================================
   function computeStats(char) {
     const cls = getClassById(char.classId);
     const sub = getSubclassById(cls, char.subclassId);
+    const multiCls = char.multiclassId ? getClassById(char.multiclassId) : null;
     const anc1 = getAncestryById(char.ancestryId);
     const anc2 = char.mixedAncestry ? getAncestryById(char.ancestry2Id) : anc1;
-    const armor = getArmor(char.armorId);
-    const wp = getWeaponPrimary(char.primaryWeaponId);
-    const ws = getWeaponSecondary(char.secondaryWeaponId);
+    const armor = getArmor(char.armorId, char);
+    const wp = getWeaponPrimary(char.primaryWeaponId, char);
+    const ws = getWeaponSecondary(char.secondaryWeaponId, char);
     const level = Number(char.level || 1);
     const tier = getTier(level);
 
-    // Habilidades de Ancestralidade (simples ou mista: f1 da anc1 + f2 da anc2)
     const ancF1 = anc1.f1;
     const ancF2 = anc2.f2;
 
-    // Bônus automáticos de Ancestralidade & Subclasse
     let bonusHp = Number(char.bonusHp || 0);
     let bonusStress = Number(char.bonusStress || 0);
     let bonusEvasion = Number(char.bonusEvasion || 0);
@@ -136,7 +224,6 @@
       bonusThresholds += char.subclassTier === "maestria" ? 3 : char.subclassTier === "especializacao" ? 2 : 1;
     }
 
-    // Penalidades/bônus de equipamento na Evasão
     let equipEvasionMod = Number(armor.evasionMod || 0);
     if (wp && /–1 em Evasão|-1 em Evasão/i.test(wp.feature)) equipEvasionMod -= 1;
     if (ws && ws.evasionMod) equipEvasionMod += ws.evasionMod;
@@ -146,16 +233,12 @@
     const maxArmor = (armor.score || 0) + (ws && ws.armorBonus ? ws.armorBonus : 0) + Number(char.bonusArmor || 0);
     const evasion = cls.evasion + bonusEvasion + equipEvasionMod;
 
-    // Limiares de Dano (Base Armadura + Nível; Sem Armadura = Nível / 2x Nível)
     let majorThreshold = armor.id === "arm_sem" ? level : armor.major + level;
     let severeThreshold = armor.id === "arm_sem" ? level * 2 : armor.severe + level;
     majorThreshold += bonusThresholds;
     severeThreshold += bonusThresholds;
-    if (sub.id === "sentinela_alada" && char.subclassTier === "maestria") {
-      severeThreshold += 4;
-    }
+    if (sub.id === "sentinela_alada" && char.subclassTier === "maestria") severeThreshold += 4;
 
-    // Domínios permitidos (classe + eventual multiclasse)
     const allowedDomains = [...cls.domains];
     if (char.multiclassDomain && !allowedDomains.includes(char.multiclassDomain)) {
       allowedDomains.push(char.multiclassDomain);
@@ -164,7 +247,7 @@
     const maxHope = Math.max(0, 6 - Number(char.scars || 0));
 
     return {
-      cls, sub, anc1, anc2, ancF1, ancF2,
+      cls, sub, multiCls, anc1, anc2, ancF1, ancF2,
       comm: getCommunityById(char.communityId),
       armor, wp, ws, level, tier,
       maxHp, maxStress, maxArmor, evasion,
@@ -174,31 +257,47 @@
   }
 
   // =========================================================================
-  // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO FIREBASE
+  // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO FIREBASE + CAMPANHA AO VIVO
   // =========================================================================
-  function loadLocalLibrary() {
+  function loadLocalData() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          state.characters = parsed;
-          return;
-        }
+        if (Array.isArray(parsed)) state.characters = parsed;
       }
-    } catch (e) {
-      console.warn("Erro ao ler localStorage:", e);
-    }
-    state.characters = [];
+    } catch (_) { state.characters = []; }
+
+    try {
+      const campRaw = localStorage.getItem(CAMPAIGN_LOCAL_KEY);
+      if (campRaw) {
+        const p = JSON.parse(campRaw);
+        if (p.localGm) state.localGm = p.localGm;
+        if (p.campaignCode) state.campaignCode = p.campaignCode;
+        if (p.campaignLinkedCharId) state.campaignLinkedCharId = p.campaignLinkedCharId;
+      }
+    } catch (_) {}
   }
 
   function saveLocalLibrary() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.characters));
-    } catch (e) {
-      console.error("Erro ao salvar no localStorage:", e);
-      toast("Atenção: espaço de armazenamento local cheio.");
+    } catch (_) {
+      toast("Atenção: armazenamento local cheio.");
     }
+  }
+
+  function saveCampaignLocalState() {
+    try {
+      localStorage.setItem(
+        CAMPAIGN_LOCAL_KEY,
+        JSON.stringify({
+          localGm: state.localGm,
+          campaignCode: state.campaignCode,
+          campaignLinkedCharId: state.campaignLinkedCharId
+        })
+      );
+    } catch (_) {}
   }
 
   function saveCharacter(charObj, silent = false) {
@@ -212,15 +311,44 @@
       FB.saveCharacter(charObj).then((res) => {
         if (res.synced && !silent) updateNetStatus();
       });
+      if (state.campaignCode && state.campaignLinkedCharId === charObj.id) {
+        pushCharToCampaign(charObj);
+      }
     }
+  }
+
+  function pushCharToCampaign(charObj, lastRollText = null) {
+    if (!FB || !FB.getUser() || !navigator.onLine || !state.campaignCode || !charObj) return;
+    const st = computeStats(charObj);
+    const payload = {
+      charId: charObj.id,
+      name: charObj.name,
+      className: `${st.cls.name}${st.multiCls ? " / " + st.multiCls.name : ""}`,
+      subclassName: st.sub.name,
+      level: st.level,
+      tier: st.tier,
+      evasion: st.evasion,
+      hpMarked: charObj.hpMarked || 0,
+      maxHp: st.maxHp,
+      stressMarked: charObj.stressMarked || 0,
+      maxStress: st.maxStress,
+      armorMarked: charObj.armorMarked || 0,
+      maxArmor: st.maxArmor,
+      hope: charObj.hope ?? 2,
+      maxHope: st.maxHope,
+      conditions: charObj.conditions || [],
+      avatar: charObj.avatar || "",
+      dom1: DATA.domains[st.cls.domains[0]].color,
+      dom2: DATA.domains[st.cls.domains[1]].color
+    };
+    if (lastRollText) payload.lastRoll = lastRollText;
+    FB.pushMemberStatus(state.campaignCode, payload);
   }
 
   function deleteCharacter(charId) {
     state.characters = state.characters.filter((c) => c.id !== charId);
     saveLocalLibrary();
-    if (FB && FB.getUser() && navigator.onLine) {
-      FB.deleteCharacter(charId);
-    }
+    if (FB && FB.getUser() && navigator.onLine) FB.deleteCharacter(charId);
     if (state.activeId === charId) {
       state.activeId = null;
       showView("library");
@@ -247,7 +375,7 @@
   }
 
   // =========================================================================
-  // STATUS DE REDE, AUTH GOOGLE & PWA
+  // REDE, AUTH GOOGLE & PWA
   // =========================================================================
   function setNetStatus(mode) {
     const pill = $("net-status");
@@ -268,9 +396,7 @@
     }
   }
 
-  function updateNetStatus() {
-    setNetStatus("auto");
-  }
+  function updateNetStatus() { setNetStatus("auto"); }
 
   function renderAuthArea(user) {
     const area = $("auth-area");
@@ -287,6 +413,7 @@
         <button id="btn-google-logout" class="btn btn-ghost btn-sm">Sair</button>
       `;
       $("btn-google-logout").addEventListener("click", async () => {
+        unsubscribeActiveCampaign();
         await FB.signOut();
         toast("Desconectado. Suas fichas continuam salvas localmente.");
       });
@@ -294,21 +421,17 @@
     } else {
       area.innerHTML = `<button id="btn-google-login" class="btn btn-gold-outline btn-sm">Entrar com Google</button>`;
       $("btn-google-login").addEventListener("click", async () => {
-        try {
-          await FB.signInWithGoogle();
-        } catch (err) {
-          toast(err.message || "Não foi possível entrar com Google.");
-        }
+        try { await FB.signInWithGoogle(); }
+        catch (err) { toast(err.message || "Não foi possível entrar com Google."); }
       });
       if (syncBtn) syncBtn.classList.add("hidden");
     }
     updateNetStatus();
+    if (state.view === "campaign") renderCampaignView();
   }
 
   function registerPWA() {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       state.deferredInstallPrompt = e;
@@ -328,27 +451,23 @@
   // =========================================================================
   function showView(name) {
     state.view = name;
-    ["library", "wizard", "sheet"].forEach((v) => {
+    ["library", "wizard", "sheet", "campaign"].forEach((v) => {
       const el = $("view-" + v);
-      if (v === name) {
-        el.classList.remove("hidden");
-        el.classList.add("active");
-      } else {
-        el.classList.add("hidden");
-        el.classList.remove("active");
-      }
+      if (!el) return;
+      if (v === name) { el.classList.remove("hidden"); el.classList.add("active"); }
+      else { el.classList.add("hidden"); el.classList.remove("active"); }
     });
 
-    if (name === "sheet") {
-      $("fab-dice").classList.remove("hidden");
-    } else {
-      $("fab-dice").classList.add("hidden");
-      closeDiceDrawer();
-    }
+    $("btn-nav-library").classList.toggle("nav-active", name === "library" || name === "sheet" || name === "wizard");
+    $("btn-nav-campaign").classList.toggle("nav-active", name === "campaign");
+
+    if (name === "sheet") $("fab-dice").classList.remove("hidden");
+    else { $("fab-dice").classList.add("hidden"); closeDiceDrawer(); }
 
     if (name === "library") renderLibrary();
     if (name === "wizard") renderWizard();
     if (name === "sheet") renderSheet();
+    if (name === "campaign") renderCampaignView();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -394,28 +513,29 @@
         const st = computeStats(c);
         const dom1 = DATA.domains[st.cls.domains[0]];
         const dom2 = DATA.domains[st.cls.domains[1]];
-        const heritage = c.mixedAncestry
-          ? `${st.anc1.name} / ${st.anc2.name}`
-          : st.anc1.name;
-
+        const heritage = c.mixedAncestry ? `${st.anc1.name} / ${st.anc2.name}` : st.anc1.name;
         const monogram = (c.name || "?").trim().charAt(0).toUpperCase() || "✦";
+        const avatarHtml = c.avatar ? `<img src="${c.avatar}" alt="">` : esc(monogram);
+
         return `
         <article class="char-card" style="--card-accent:${dom1.color};--card-accent-2:${dom2.color}">
           <div>
             <div class="char-card-top">
               <div class="char-card-id-wrap">
-                <div class="char-monogram" aria-hidden="true">${esc(monogram)}</div>
+                <div class="char-monogram" aria-hidden="true">${avatarHtml}</div>
                 <div style="min-width:0">
                   <h3 class="char-card-title">${esc(c.name || "Sem Nome")}</h3>
-                  <div class="char-card-sub">${esc(st.cls.name)} • ${esc(st.sub.name)}</div>
+                  <div class="char-card-sub">${esc(st.cls.name)}${st.multiCls ? " / " + esc(st.multiCls.name) : ""} • ${esc(st.sub.name)}</div>
                 </div>
               </div>
               <span class="badge badge-gold">Nv. ${st.level} · P${st.tier}</span>
             </div>
             <div class="small muted">${esc(heritage)} • ${esc(st.comm.name)}</div>
             <div class="char-card-meta">
-              <span class="badge badge-domain" style="background:${dom1.color}">${dom1.icon} ${dom1.id}</span>
-              <span class="badge badge-domain" style="background:${dom2.color}">${dom2.icon} ${dom2.id}</span>
+              ${st.allowedDomains.map((dn) => {
+                const d = DATA.domains[dn];
+                return `<span class="badge badge-domain" style="background:${d.color}">${d.icon} ${d.id}</span>`;
+              }).join("")}
             </div>
             <div class="char-card-stats">
               <div><span>Evasão</span><strong>${st.evasion}</strong></div>
@@ -470,20 +590,6 @@
     });
   }
 
-  function slugify(s) {
-    return (s || "ficha").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ficha";
-  }
-
-  function downloadJson(obj, filename) {
-    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   function createBlankCharacter(overrides = {}) {
     const cls = getClassById(overrides.classId || "guerreiro");
     const sub = getSubclassById(cls, overrides.subclassId);
@@ -492,11 +598,13 @@
         id: uid(),
         name: "Novo Aventureiro",
         pronouns: "",
+        avatar: "",
         level: 1,
         proficiency: 1,
         classId: cls.id,
         subclassId: sub.id,
-        subclassTier: "fundamental", // fundamental | especializacao | maestria
+        subclassTier: "fundamental",
+        multiclassId: "",
         multiclassDomain: "",
         ancestryId: "humano",
         mixedAncestry: false,
@@ -513,9 +621,13 @@
         bonusStress: 0,
         bonusEvasion: 0,
         bonusArmor: 0,
+        conditions: [],
         primaryWeaponId: "wp_espada_longa_1",
         secondaryWeaponId: "",
         armorId: "arm_couro_1",
+        customWeaponsPrimary: [],
+        customWeaponsSecondary: [],
+        customArmors: [],
         gold: { punhados: 1, bolsas: 0, baus: 0 },
         experiences: [
           { name: "Sobrevivente dos Ermos", value: 2 },
@@ -523,11 +635,12 @@
         ],
         cardsHand: [],
         cardsVault: [],
-        inventory: [
-          "Tocha, 15m de corda, suprimentos básicos",
-          "Poção de Vida Menor (1d4 PV)",
-          cls.classItems
-        ].join("\n"),
+        items: [
+          { id: uid(), name: "Poção de Vida Menor", qty: 1, type: "Consumível", desc: "Recupere 1d4 PV" },
+          { id: uid(), name: "Tocha e 15m de corda", qty: 1, type: "Equipamento", desc: "Suprimentos básicos de viagem" },
+          { id: uid(), name: cls.classItems, qty: 1, type: "Equipamento", desc: "Item inicial de classe" }
+        ],
+        inventory: "",
         background: "",
         connections: "",
         notes: "",
@@ -536,6 +649,9 @@
         slayerDice: 0,
         tideTokens: 0,
         strangePattern: 7,
+        unstoppableActive: false,
+        unstoppableDie: 1,
+        rangerFocus: "",
         activeBeastform: "",
         companion: {
           name: "Companheiro",
@@ -560,13 +676,7 @@
   // VIEW 2: CRIADOR GUIADO (WIZARD 7 PASSOS)
   // =========================================================================
   const WIZARD_STEPS = [
-    "1. Classe",
-    "2. Herança",
-    "3. Atributos",
-    "4. Equipamento",
-    "5. Experiências",
-    "6. Cartas",
-    "7. Revisão"
+    "1. Classe", "2. Herança", "3. Atributos", "4. Equipamento", "5. Experiências", "6. Cartas", "7. Revisão"
   ];
 
   function startWizard() {
@@ -585,7 +695,7 @@
       primaryWeaponId: "wp_rapieira_1",
       secondaryWeaponId: "",
       armorId: "arm_gibao_1",
-      startingPotion: "Poção de Vida Menor (recupere 1d4 PV)",
+      startingPotion: "Poção de Vida Menor",
       exp1Name: "",
       exp2Name: "",
       selectedCards: []
@@ -599,14 +709,10 @@
 
     $("wizard-step-counter").textContent = `Passo ${w.step + 1} de ${WIZARD_STEPS.length}`;
     $("wizard-stepper").innerHTML = WIZARD_STEPS.map(
-      (label, i) =>
-        `<button class="step-pill ${i === w.step ? "active" : i < w.step ? "done" : ""}" data-step="${i}">${label}</button>`
+      (label, i) => `<button class="step-pill ${i === w.step ? "active" : i < w.step ? "done" : ""}" data-step="${i}">${label}</button>`
     ).join("");
     $("wizard-stepper").querySelectorAll(".step-pill").forEach((b) => {
-      b.addEventListener("click", () => {
-        w.step = Number(b.dataset.step);
-        renderWizard();
-      });
+      b.addEventListener("click", () => { w.step = Number(b.dataset.step); renderWizard(); });
     });
 
     $("btn-wizard-prev").disabled = w.step === 0;
@@ -615,81 +721,57 @@
 
     const body = $("wizard-body");
     const cls = getClassById(w.classId);
-    const sub = getSubclassById(cls, w.subclassId);
 
-    // PASSO 0: Conceito, Classe & Subclasse
     if (w.step === 0) {
       body.innerHTML = `
         <div class="form-grid-2">
-          <div>
-            <label class="field-label">Nome do Personagem *</label>
-            <input type="text" id="wiz-name" value="${esc(w.name)}" placeholder="Ex: Kaelen, Lyra, Thorne...">
-          </div>
-          <div>
-            <label class="field-label">Pronomes / Gênero (opcional)</label>
-            <input type="text" id="wiz-pronouns" value="${esc(w.pronouns)}" placeholder="Ex: ele/dele, ela/dela, elu/delu">
-          </div>
+          <div><label class="field-label">Nome do Personagem *</label><input type="text" id="wiz-name" value="${esc(w.name)}" placeholder="Ex: Kaelen, Lyra, Thorne..."></div>
+          <div><label class="field-label">Pronomes / Gênero (opcional)</label><input type="text" id="wiz-pronouns" value="${esc(w.pronouns)}" placeholder="Ex: ele/dele, ela/dela"></div>
         </div>
         <h3 style="margin:18px 0 6px;color:var(--gold-bright)">Escolha sua Classe</h3>
         <div class="select-grid">
-          ${DATA.classes
-            .map((c) => {
-              const d1 = DATA.domains[c.domains[0]];
-              const d2 = DATA.domains[c.domains[1]];
-              return `
-              <div class="choice-card ${c.id === w.classId ? "selected" : ""}" data-cls="${c.id}">
-                <h4>${esc(c.name)}</h4>
-                <p>Evasão ${c.evasion} · PV ${c.hp}</p>
-                <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">
-                  <span class="badge badge-domain" style="background:${d1.color}">${d1.id}</span>
-                  <span class="badge badge-domain" style="background:${d2.color}">${d2.id}</span>
-                </div>
-              </div>`;
-            })
-            .join("")}
+          ${DATA.classes.map((c) => {
+            const d1 = DATA.domains[c.domains[0]], d2 = DATA.domains[c.domains[1]];
+            return `<div class="choice-card ${c.id === w.classId ? "selected" : ""}" data-cls="${c.id}">
+              <h4>${esc(c.name)}</h4>
+              <p>Evasão ${c.evasion} · PV ${c.hp}</p>
+              <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">
+                <span class="badge badge-domain" style="background:${d1.color}">${d1.id}</span>
+                <span class="badge badge-domain" style="background:${d2.color}">${d2.id}</span>
+              </div>
+            </div>`;
+          }).join("")}
         </div>
         <h3 style="margin:18px 0 6px;color:var(--gold-bright)">Subclasse de ${esc(cls.name)}</h3>
         <div class="form-grid-2">
-          ${cls.subclasses
-            .map(
-              (s) => `
+          ${cls.subclasses.map((s) => `
             <div class="choice-card ${s.id === w.subclassId ? "selected" : ""}" data-sub="${s.id}">
               <h4>${esc(s.name)} ${s.spellcast ? `<span class="badge badge-hope">Conj.: ${esc(s.spellcast)}</span>` : ""}</h4>
               <p>${esc(s.summary)}</p>
-              <p style="margin-top:8px;color:#dce1f4"><strong>Fundamental:</strong> ${esc(s.fundamental)}</p>
-            </div>`
-            )
-            .join("")}
+              <p style="margin-top:8px;color:var(--text-soft)"><strong>Fundamental:</strong> ${esc(s.fundamental)}</p>
+            </div>`).join("")}
         </div>
         <div class="preview-box">
           <h4>Habilidades de ${esc(cls.name)}</h4>
           <p class="small"><strong>Habilidade de Esperança (${cls.hopeFeature.name}):</strong> ${esc(cls.hopeFeature.desc)}</p>
           ${cls.classFeatures.map((f) => `<p class="small"><strong>${esc(f.name)}:</strong> ${esc(f.desc)}</p>`).join("")}
-        </div>
-      `;
+        </div>`;
 
       $("wiz-name").addEventListener("input", (e) => (w.name = e.target.value));
       $("wiz-pronouns").addEventListener("input", (e) => (w.pronouns = e.target.value));
-      body.querySelectorAll("[data-cls]").forEach((el) => {
-        el.addEventListener("click", () => {
-          w.classId = el.dataset.cls;
-          const nc = getClassById(w.classId);
-          w.subclassId = nc.subclasses[0].id;
-          w.attrs = { ...nc.suggestedStats };
-          w.selectedCards = [];
-          renderWizard();
-        });
-      });
-      body.querySelectorAll("[data-sub]").forEach((el) => {
-        el.addEventListener("click", () => {
-          w.subclassId = el.dataset.sub;
-          renderWizard();
-        });
-      });
-    }
-
-    // PASSO 1: Ancestralidade (Simples ou Mista) & Comunidade
-    else if (w.step === 1) {
+      body.querySelectorAll("[data-cls]").forEach((el) => el.addEventListener("click", () => {
+        w.classId = el.dataset.cls;
+        const nc = getClassById(w.classId);
+        w.subclassId = nc.subclasses[0].id;
+        w.attrs = { ...nc.suggestedStats };
+        w.selectedCards = [];
+        renderWizard();
+      }));
+      body.querySelectorAll("[data-sub]").forEach((el) => el.addEventListener("click", () => {
+        w.subclassId = el.dataset.sub;
+        renderWizard();
+      }));
+    } else if (w.step === 1) {
       const a1 = getAncestryById(w.ancestryId);
       const a2 = w.mixedAncestry ? getAncestryById(w.ancestry2Id) : a1;
       const cm = getCommunityById(w.communityId);
@@ -704,124 +786,55 @@
         </div>
         <div class="form-grid-2" style="margin-top:12px">
           <div>
-            <label class="field-label">${w.mixedAncestry ? "Ancestralidade 1 (Fornece 1ª Habilidade)" : "Escolha a Ancestralidade"}</label>
-            <select id="wiz-anc1">
-              ${DATA.ancestries.map((a) => `<option value="${a.id}" ${a.id === w.ancestryId ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
-            </select>
+            <label class="field-label">${w.mixedAncestry ? "Ancestralidade 1 (1ª Habilidade)" : "Escolha a Ancestralidade"}</label>
+            <select id="wiz-anc1">${DATA.ancestries.map((a) => `<option value="${a.id}" ${a.id === w.ancestryId ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
           </div>
-          ${
-            w.mixedAncestry
-              ? `<div>
-                  <label class="field-label">Ancestralidade 2 (Fornece 2ª Habilidade)</label>
-                  <select id="wiz-anc2">
-                    ${DATA.ancestries.map((a) => `<option value="${a.id}" ${a.id === w.ancestry2Id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
-                  </select>
-                </div>`
-              : `<div></div>`
-          }
+          ${w.mixedAncestry ? `<div><label class="field-label">Ancestralidade 2 (2ª Habilidade)</label><select id="wiz-anc2">${DATA.ancestries.map((a) => `<option value="${a.id}" ${a.id === w.ancestry2Id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>` : `<div></div>`}
         </div>
         <div class="preview-box">
           <h4>${w.mixedAncestry ? `${esc(a1.name)} + ${esc(a2.name)}` : esc(a1.name)}</h4>
           <p class="small"><strong>1ª Habilidade (${esc(a1.f1.name)}):</strong> ${esc(a1.f1.desc)}</p>
           <p class="small"><strong>2ª Habilidade (${esc(a2.f2.name)}):</strong> ${esc(a2.f2.desc)}</p>
         </div>
-
         <h3 style="margin:20px 0 8px;color:var(--gold-bright)">Comunidade</h3>
         <div class="select-grid">
-          ${DATA.communities
-            .map(
-              (c) => `
-            <div class="choice-card ${c.id === w.communityId ? "selected" : ""}" data-comm="${c.id}">
-              <h4>${esc(c.name)}</h4>
-              <p><strong>${esc(c.feature.name)}:</strong> ${esc(c.feature.desc.slice(0, 95))}...</p>
-            </div>`
-            )
-            .join("")}
+          ${DATA.communities.map((c) => `<div class="choice-card ${c.id === w.communityId ? "selected" : ""}" data-comm="${c.id}"><h4>${esc(c.name)}</h4><p><strong>${esc(c.feature.name)}:</strong> ${esc(c.feature.desc.slice(0, 95))}...</p></div>`).join("")}
         </div>
         <div class="preview-box">
           <h4>Comunidade ${esc(cm.name)} — ${esc(cm.feature.name)}</h4>
           <p class="small">${esc(cm.feature.desc)}</p>
           <p class="small muted">Traços típicos: ${esc(cm.adjectives)}</p>
-        </div>
-      `;
+        </div>`;
 
-      $("wiz-mixed").addEventListener("change", (e) => {
-        w.mixedAncestry = e.target.checked;
-        renderWizard();
-      });
-      $("wiz-anc1").addEventListener("change", (e) => {
-        w.ancestryId = e.target.value;
-        renderWizard();
-      });
-      if ($("wiz-anc2")) {
-        $("wiz-anc2").addEventListener("change", (e) => {
-          w.ancestry2Id = e.target.value;
-          renderWizard();
-        });
-      }
-      body.querySelectorAll("[data-comm]").forEach((el) => {
-        el.addEventListener("click", () => {
-          w.communityId = el.dataset.comm;
-          renderWizard();
-        });
-      });
-    }
-
-    // PASSO 2: Atributos (+2, +1, +1, 0, 0, -1)
-    else if (w.step === 2) {
+      $("wiz-mixed").addEventListener("change", (e) => { w.mixedAncestry = e.target.checked; renderWizard(); });
+      $("wiz-anc1").addEventListener("change", (e) => { w.ancestryId = e.target.value; renderWizard(); });
+      if ($("wiz-anc2")) $("wiz-anc2").addEventListener("change", (e) => { w.ancestry2Id = e.target.value; renderWizard(); });
+      body.querySelectorAll("[data-comm]").forEach((el) => el.addEventListener("click", () => { w.communityId = el.dataset.comm; renderWizard(); }));
+    } else if (w.step === 2) {
       const vals = Object.values(w.attrs).map(Number).sort((a, b) => b - a);
       const validArray = JSON.stringify(vals) === JSON.stringify([2, 1, 1, 0, 0, -1]);
-
       body.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
           <div>
             <h3 style="margin:0;color:var(--gold-bright)">Distribua seus Atributos</h3>
-            <p class="small muted" style="margin:4px 0 0">Conjunto oficial inicial: <strong>+2, +1, +1, 0, 0, –1</strong> (um em cada atributo).</p>
+            <p class="small muted" style="margin:4px 0 0">Conjunto oficial inicial: <strong>+2, +1, +1, 0, 0, –1</strong>.</p>
           </div>
           <button id="wiz-use-suggested" class="btn btn-gold-outline btn-sm">✦ Usar Sugestão de ${esc(cls.name)}</button>
         </div>
-
         <div class="attr-assign-grid">
-          ${DATA.attributes
-            .map(
-              (a) => `
+          ${DATA.attributes.map((a) => `
             <div class="attr-assign-card">
-              <strong>${esc(a.label)}</strong>
-              <small>${esc(a.verbs)}</small>
-              <select data-attr="${a.key}">
-                ${[2, 1, 0, -1]
-                  .map((v) => `<option value="${v}" ${Number(w.attrs[a.key]) === v ? "selected" : ""}>${fmtMod(v)}</option>`)
-                  .join("")}
-              </select>
-            </div>`
-            )
-            .join("")}
+              <strong>${esc(a.label)}</strong><small>${esc(a.verbs)}</small>
+              <select data-attr="${a.key}">${[2, 1, 0, -1].map((v) => `<option value="${v}" ${Number(w.attrs[a.key]) === v ? "selected" : ""}>${fmtMod(v)}</option>`).join("")}</select>
+            </div>`).join("")}
         </div>
-
         <div class="preview-box" style="border-color:${validArray ? "rgba(52,211,153,0.5)" : "rgba(244,63,94,0.5)"}">
-          <strong>Status da Distribuição:</strong>
-          ${
-            validArray
-              ? `<span style="color:var(--success)"> ✔ Distribuição oficial válida (+2, +1, +1, 0, 0, –1).</span>`
-              : `<span style="color:#fda4af"> ⚠ Distribuição atual: [${vals.map(fmtMod).join(", ")}]. O padrão oficial exige exatamente um +2, dois +1, dois 0 e um –1.</span>`
-          }
-        </div>
-      `;
+          <strong>Status:</strong> ${validArray ? `<span style="color:var(--success)">✔ Distribuição oficial válida.</span>` : `<span style="color:#fda4af">⚠ Atual: [${vals.map(fmtMod).join(", ")}]. Padrão: +2, +1, +1, 0, 0, –1.</span>`}
+        </div>`;
 
-      $("wiz-use-suggested").addEventListener("click", () => {
-        w.attrs = { ...cls.suggestedStats };
-        renderWizard();
-      });
-      body.querySelectorAll("select[data-attr]").forEach((sel) => {
-        sel.addEventListener("change", () => {
-          w.attrs[sel.dataset.attr] = Number(sel.value);
-          renderWizard();
-        });
-      });
-    }
-
-    // PASSO 3: Equipamento Inicial (1º Patamar)
-    else if (w.step === 3) {
+      $("wiz-use-suggested").addEventListener("click", () => { w.attrs = { ...cls.suggestedStats }; renderWizard(); });
+      body.querySelectorAll("select[data-attr]").forEach((sel) => sel.addEventListener("change", () => { w.attrs[sel.dataset.attr] = Number(sel.value); renderWizard(); }));
+    } else if (w.step === 3) {
       const t1Primary = DATA.weaponsPrimary.filter((x) => x.tier === 1);
       const t1Secondary = DATA.weaponsSecondary.filter((x) => x.tier === 1);
       const t1Armors = DATA.armors.filter((x) => x.tier === 1);
@@ -832,49 +845,39 @@
         <h3 style="margin:0 0 10px;color:var(--gold-bright)">Equipamento Inicial (1º Patamar)</h3>
         <div class="form-grid-2">
           <div>
-            <label class="field-label">Arma Principal (1º Patamar)</label>
+            <label class="field-label">Arma Principal</label>
             <select id="wiz-wp">
-              <optgroup label="Armas Físicas">
-                ${t1Primary.filter((x) => x.category === "Física").map((x) => `<option value="${x.id}" ${x.id === w.primaryWeaponId ? "selected" : ""}>${esc(x.name)} (${x.attr}, ${x.damage} ${x.dmgType}, ${x.burden})</option>`).join("")}
-              </optgroup>
-              <optgroup label="Armas Mágicas (Exige Conjuração)">
-                ${t1Primary.filter((x) => x.category === "Mágica").map((x) => `<option value="${x.id}" ${x.id === w.primaryWeaponId ? "selected" : ""}>${esc(x.name)} (${x.attr}, ${x.damage} ${x.dmgType}, ${x.burden})</option>`).join("")}
-              </optgroup>
+              <optgroup label="Armas Físicas">${t1Primary.filter((x) => x.category === "Física").map((x) => `<option value="${x.id}" ${x.id === w.primaryWeaponId ? "selected" : ""}>${esc(x.name)} (${x.attr}, ${x.damage} ${x.dmgType}, ${x.burden})</option>`).join("")}</optgroup>
+              <optgroup label="Armas Mágicas">${t1Primary.filter((x) => x.category === "Mágica").map((x) => `<option value="${x.id}" ${x.id === w.primaryWeaponId ? "selected" : ""}>${esc(x.name)} (${x.attr}, ${x.damage} ${x.dmgType}, ${x.burden})</option>`).join("")}</optgroup>
             </select>
             ${selWp ? `<p class="small muted" style="margin-top:6px">Alcance: ${esc(selWp.range)} · Habilidade: ${esc(selWp.feature)}</p>` : ""}
           </div>
-
           <div>
-            <label class="field-label">Arma Secundária / Escudo ${twoHanded ? "(Desabilitada: arma de 2 mãos)" : "(Opcional)"}</label>
+            <label class="field-label">Arma Secundária / Escudo ${twoHanded ? "(Arma de 2 mãos)" : "(Opcional)"}</label>
             <select id="wiz-ws" ${twoHanded ? "disabled" : ""}>
               <option value="">Nenhuma</option>
               ${t1Secondary.map((x) => `<option value="${x.id}" ${x.id === w.secondaryWeaponId && !twoHanded ? "selected" : ""}>${esc(x.name)} (${x.damage} ${x.dmgType}) — ${esc(x.feature)}</option>`).join("")}
             </select>
           </div>
         </div>
-
         <div class="form-grid-2" style="margin-top:14px">
           <div>
-            <label class="field-label">Armadura Inicial (1º Patamar)</label>
-            <select id="wiz-armor">
-              ${t1Armors.map((a) => `<option value="${a.id}" ${a.id === w.armorId ? "selected" : ""}>${esc(a.name)} — Limiares ${a.major}/${a.severe} · PA ${a.score} (${esc(a.feature)})</option>`).join("")}
-            </select>
+            <label class="field-label">Armadura Inicial</label>
+            <select id="wiz-armor">${t1Armors.map((a) => `<option value="${a.id}" ${a.id === w.armorId ? "selected" : ""}>${esc(a.name)} — ${a.major}/${a.severe} · PA ${a.score} (${esc(a.feature)})</option>`).join("")}</select>
           </div>
           <div>
             <label class="field-label">Poção Inicial</label>
             <select id="wiz-potion">
-              <option value="Poção de Vida Menor (recupere 1d4 PV)" ${w.startingPotion.includes("Vida") ? "selected" : ""}>Poção de Vida Menor (recupere 1d4 PV)</option>
-              <option value="Poção de Fadiga Menor (recupere 1d4 PF)" ${w.startingPotion.includes("Fadiga") ? "selected" : ""}>Poção de Fadiga Menor (recupere 1d4 PF)</option>
+              <option value="Poção de Vida Menor" ${w.startingPotion.includes("Vida") ? "selected" : ""}>Poção de Vida Menor (1d4 PV)</option>
+              <option value="Poção de Fadiga Menor" ${w.startingPotion.includes("Fadiga") ? "selected" : ""}>Poção de Fadiga Menor (1d4 PF)</option>
             </select>
           </div>
         </div>
-
         <div class="preview-box">
-          <h4>Itens Inclusos Automaticamente</h4>
+          <h4>Itens Inclusos na Mochila</h4>
           <p class="small">• Tocha, 15m de corda, suprimentos básicos e <strong>1 punhado de ouro</strong>.</p>
           <p class="small">• Item de Classe (${esc(cls.name)}): <em>${esc(cls.classItems)}</em>.</p>
-        </div>
-      `;
+        </div>`;
 
       $("wiz-wp").addEventListener("change", (e) => {
         w.primaryWeaponId = e.target.value;
@@ -885,90 +888,59 @@
       $("wiz-ws").addEventListener("change", (e) => (w.secondaryWeaponId = e.target.value));
       $("wiz-armor").addEventListener("change", (e) => (w.armorId = e.target.value));
       $("wiz-potion").addEventListener("change", (e) => (w.startingPotion = e.target.value));
-    }
-
-    // PASSO 4: Experiências
-    else if (w.step === 4) {
+    } else if (w.step === 4) {
       const isClank = w.ancestryId === "clank";
       body.innerHTML = `
         <h3 style="margin:0 0 6px;color:var(--gold-bright)">Crie suas 2 Experiências Iniciais</h3>
-        <p class="small muted">Experiências são frases curtas que representam seu passado, talentos ou ofícios. Cada uma começa com <strong>+2</strong> (gaste 1 Esperança para somar a um teste). ${isClank ? "Como <strong>Clank</strong> (Projeto Intencional), sua 1ª Experiência recebe +1 adicional (+3)!" : ""}</p>
+        <p class="small muted">Cada Experiência começa com <strong>+2</strong>. ${isClank ? "Como <strong>Clank</strong>, a 1ª Experiência recebe +1 adicional (+3)!" : ""}</p>
         <div class="form-grid-2" style="margin-top:14px">
-          <div>
-            <label class="field-label">Experiência 1 (${isClank ? "+3 por Clank" : "+2"}) *</label>
-            <input type="text" id="wiz-exp1" value="${esc(w.exp1Name)}" placeholder="Ex: Guarda Real, Ladrão de Telhados, Herborista...">
-          </div>
-          <div>
-            <label class="field-label">Experiência 2 (+2) *</label>
-            <input type="text" id="wiz-exp2" value="${esc(w.exp2Name)}" placeholder="Ex: Negociador Astuto, Sobrevivente, Olho de Águia...">
-          </div>
+          <div><label class="field-label">Experiência 1 (${isClank ? "+3" : "+2"}) *</label><input type="text" id="wiz-exp1" value="${esc(w.exp1Name)}" placeholder="Ex: Guarda Real, Herborista..."></div>
+          <div><label class="field-label">Experiência 2 (+2) *</label><input type="text" id="wiz-exp2" value="${esc(w.exp2Name)}" placeholder="Ex: Negociador Astuto, Sobrevivente..."></div>
         </div>
         <div class="preview-box">
-          <h4>Perguntas de Origem Sugeridas (${esc(cls.name)})</h4>
+          <h4>Perguntas de Origem (${esc(cls.name)})</h4>
           ${cls.backgroundQuestions.map((q) => `<p class="small">• ${esc(q)}</p>`).join("")}
-        </div>
-      `;
+        </div>`;
       $("wiz-exp1").addEventListener("input", (e) => (w.exp1Name = e.target.value));
       $("wiz-exp2").addEventListener("input", (e) => (w.exp2Name = e.target.value));
-    }
-
-    // PASSO 5: Cartas de Domínio de 1º Nível
-    else if (w.step === 5) {
+    } else if (w.step === 5) {
       const maxCards = w.subclassId === "discipulo_conhecimento" ? 3 : 2;
-      const available = DATA.domainCards.filter(
-        (c) => c.level === 1 && cls.domains.includes(c.domain)
-      );
-
+      const available = DATA.domainCards.filter((c) => c.level === 1 && cls.domains.includes(c.domain));
       body.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
           <div>
             <h3 style="margin:0;color:var(--gold-bright)">Escolha ${maxCards} Cartas de Domínio (1º Nível)</h3>
-            <p class="small muted" style="margin:4px 0 0">Domínios de ${esc(cls.name)}: <strong>${cls.domains.join(" e ")}</strong> ${maxCards === 3 ? "(+1 carta extra por Discípulo do Conhecimento!)" : ""}</p>
+            <p class="small muted" style="margin:4px 0 0">Domínios: <strong>${cls.domains.join(" e ")}</strong></p>
           </div>
-          <span class="badge ${w.selectedCards.length === maxCards ? "badge-hope" : "badge-gold"}">${w.selectedCards.length} / ${maxCards} selecionadas</span>
+          <span class="badge ${w.selectedCards.length === maxCards ? "badge-hope" : "badge-gold"}">${w.selectedCards.length} / ${maxCards}</span>
         </div>
         <div class="cards-grid">
-          ${available
-            .map((card) => {
-              const dom = DATA.domains[card.domain];
-              const isSel = w.selectedCards.includes(card.id);
-              return `
-              <div class="domain-card choice-card ${isSel ? "selected" : ""}" style="--dom-color:${dom.color}" data-card="${card.id}">
-                <div>
-                  <div class="domain-card-head">
-                    <h4>${esc(card.name)}</h4>
-                    <span class="badge badge-domain" style="background:${dom.color}">${dom.icon} ${card.domain}</span>
-                  </div>
-                  <div class="domain-card-sub">${esc(card.type)} · Nv. ${card.level} · Troca: ${card.recall} PF</div>
-                  <p class="domain-card-desc">${esc(card.desc)}</p>
-                </div>
-                <div class="domain-card-foot">
-                  <span class="small" style="color:${isSel ? "var(--gold-bright)" : "var(--text-muted)"}">${isSel ? "✔ Selecionada" : "Clique para escolher"}</span>
-                </div>
-              </div>`;
-            })
-            .join("")}
-        </div>
-      `;
+          ${available.map((card) => {
+            const dom = DATA.domains[card.domain];
+            const isSel = w.selectedCards.includes(card.id);
+            return `<div class="domain-card choice-card ${isSel ? "selected" : ""}" style="--dom-color:${dom.color}" data-card="${card.id}">
+              <div>
+                <div class="domain-card-head"><h4>${esc(card.name)}</h4><span class="badge badge-domain" style="background:${dom.color}">${dom.icon} ${card.domain}</span></div>
+                <div class="domain-card-sub">${esc(card.type)} · Nv. ${card.level} · Troca: ${card.recall} PF</div>
+                <p class="domain-card-desc">${esc(card.desc)}</p>
+              </div>
+              <div class="domain-card-foot"><span class="small">${isSel ? "✔ Selecionada" : "Clique para escolher"}</span></div>
+            </div>`;
+          }).join("")}
+        </div>`;
 
-      body.querySelectorAll("[data-card]").forEach((el) => {
-        el.addEventListener("click", () => {
-          const cid = el.dataset.card;
-          const idx = w.selectedCards.indexOf(cid);
-          if (idx >= 0) w.selectedCards.splice(idx, 1);
-          else if (w.selectedCards.length < maxCards) w.selectedCards.push(cid);
-          else toast(`Você já selecionou ${maxCards} cartas. Desmarque uma para trocar.`);
-          renderWizard();
-        });
-      });
-    }
-
-    // PASSO 6: Revisão Final
-    else if (w.step === 6) {
+      body.querySelectorAll("[data-card]").forEach((el) => el.addEventListener("click", () => {
+        const cid = el.dataset.card;
+        const idx = w.selectedCards.indexOf(cid);
+        if (idx >= 0) w.selectedCards.splice(idx, 1);
+        else if (w.selectedCards.length < maxCards) w.selectedCards.push(cid);
+        else toast(`Limite de ${maxCards} cartas atingido.`);
+        renderWizard();
+      }));
+    } else if (w.step === 6) {
       const previewChar = buildCharacterFromWizard();
       const st = computeStats(previewChar);
       const heritage = previewChar.mixedAncestry ? `${st.anc1.name} / ${st.anc2.name}` : st.anc1.name;
-
       body.innerHTML = `
         <h3 style="margin:0 0 12px;color:var(--gold-bright)">Revisão do Personagem</h3>
         <div class="preview-box" style="margin-top:0">
@@ -977,14 +949,12 @@
           <div class="combat-kpis" style="margin-top:12px">
             <div class="kpi-box"><label>Evasão</label><strong>${st.evasion}</strong></div>
             <div class="kpi-box"><label>PV / PF</label><strong>${st.maxHp} / ${st.maxStress}</strong></div>
-            <div class="kpi-box"><label>Armadura / Limiares</label><strong>${st.maxArmor} PA (${st.majorThreshold}/${st.severeThreshold})</strong></div>
+            <div class="kpi-box"><label>Armadura</label><strong>${st.maxArmor} PA (${st.majorThreshold}/${st.severeThreshold})</strong></div>
           </div>
           <p class="small"><strong>Atributos:</strong> ${DATA.attributes.map((a) => `${a.short} ${fmtMod(previewChar.attrs[a.key])}`).join(" · ")}</p>
-          <p class="small"><strong>Equipamento:</strong> ${esc(st.wp ? st.wp.name : "Nenhum")}${st.ws ? " + " + esc(st.ws.name) : ""} | ${esc(st.armor.name)}</p>
           <p class="small"><strong>Experiências:</strong> ${previewChar.experiences.map((e) => `${esc(e.name)} (${fmtMod(e.value)})`).join(" · ")}</p>
-          <p class="small"><strong>Cartas de Domínio:</strong> ${previewChar.cardsHand.map((id) => esc(getCardById(id)?.name || "")).join(", ") || "Nenhuma selecionada"}</p>
-        </div>
-      `;
+          <p class="small"><strong>Cartas:</strong> ${previewChar.cardsHand.map((id) => esc(getCardById(id)?.name || "")).join(", ") || "Nenhuma"}</p>
+        </div>`;
     }
   }
 
@@ -992,6 +962,7 @@
     const w = state.wizard;
     const cls = getClassById(w.classId);
     const isClank = w.ancestryId === "clank";
+    const potDesc = w.startingPotion.includes("Vida") ? "Recupere 1d4 PV" : "Recupere 1d4 PF";
     return createBlankCharacter({
       name: w.name.trim() || "Aventureiro Sem Nome",
       pronouns: w.pronouns.trim(),
@@ -1010,31 +981,25 @@
         { name: w.exp2Name.trim() || "Experiência 2", value: 2 }
       ],
       cardsHand: [...w.selectedCards],
-      inventory: [
-        "Tocha, 15m de corda, suprimentos básicos",
-        w.startingPotion,
-        cls.classItems
-      ].join("\n")
+      items: [
+        { id: uid(), name: w.startingPotion, qty: 1, type: "Consumível", desc: potDesc },
+        { id: uid(), name: "Tocha, 15m de corda e suprimentos", qty: 1, type: "Equipamento", desc: "Kit inicial de aventura" },
+        { id: uid(), name: cls.classItems, qty: 1, type: "Equipamento", desc: "Item de classe" }
+      ]
     });
   }
 
   function nextWizardStep() {
     const w = state.wizard;
-    if (w.step === 0 && !w.name.trim()) {
-      $("wizard-validation-msg").textContent = "Informe o nome do personagem para continuar.";
-      return;
-    }
-    if (w.step === 4 && (!w.exp1Name.trim() || !w.exp2Name.trim())) {
-      $("wizard-validation-msg").textContent = "Preencha as 2 Experiências iniciais.";
-      return;
-    }
+    if (w.step === 0 && !w.name.trim()) { $("wizard-validation-msg").textContent = "Informe o nome do personagem."; return; }
+    if (w.step === 4 && (!w.exp1Name.trim() || !w.exp2Name.trim())) { $("wizard-validation-msg").textContent = "Preencha as 2 Experiências iniciais."; return; }
     if (w.step === WIZARD_STEPS.length - 1) {
       const charObj = buildCharacterFromWizard();
       saveCharacter(charObj);
       state.activeId = charObj.id;
       state.activeTab = "combate";
       state.wizard = null;
-      toast(`Ficha "${charObj.name}" criada com sucesso!`);
+      toast(`Ficha "${charObj.name}" criada!`);
       showView("sheet");
       return;
     }
@@ -1051,67 +1016,68 @@
 
   function renderSheet() {
     const char = getActiveChar();
-    if (!char) {
-      showView("library");
-      return;
-    }
+    if (!char) { showView("library"); return; }
+    // Garantir arrays de migração para fichas antigas
+    char.conditions = char.conditions || [];
+    char.markedAttrs = char.markedAttrs || [];
+    char.items = char.items || [];
+    char.customWeaponsPrimary = char.customWeaponsPrimary || [];
+    char.customWeaponsSecondary = char.customWeaponsSecondary || [];
+    char.customArmors = char.customArmors || [];
+
     const st = computeStats(char);
     const heritage = char.mixedAncestry ? `${st.anc1.name} / ${st.anc2.name}` : st.anc1.name;
-
     const dom1 = DATA.domains[st.cls.domains[0]];
     const dom2 = DATA.domains[st.cls.domains[1]];
     const crestLetter = (char.name || "?").trim().charAt(0).toUpperCase() || "✦";
-    // Header da Ficha
+    const crestInner = char.avatar ? `<img src="${char.avatar}" alt="${esc(char.name)}">` : esc(crestLetter);
+
     $("sheet-header").innerHTML = `
       <div class="sheet-header-top" style="--sheet-dom-1:${dom1.color};--sheet-dom-2:${dom2.color}">
         <div class="sheet-identity-row">
-          <div class="sheet-crest" aria-hidden="true">${esc(crestLetter)}</div>
+          <button id="btn-edit-avatar" class="sheet-crest sheet-crest-btn" title="Alterar retrato do personagem">${crestInner}</button>
           <div class="sheet-identity">
             <h1>${esc(char.name)}</h1>
-          <div class="sheet-identity-meta">
-            <span class="badge badge-gold">Nível ${st.level} · ${st.tier}º Patamar</span>
-            <span class="badge">${esc(st.cls.name)} — ${esc(st.sub.name)}</span>
-            <span class="badge">${esc(heritage)} · ${esc(st.comm.name)}</span>
-            ${st.sub.spellcast ? `<span class="badge badge-hope">Conjuração: ${esc(st.sub.spellcast)} (${fmtMod(char.attrs[attrKeyFromLabel(st.sub.spellcast)])})</span>` : ""}
-            ${char.pronouns ? `<span class="small muted">(${esc(char.pronouns)})</span>` : ""}
-          </div>
+            <div class="sheet-identity-meta">
+              <span class="badge badge-gold">Nível ${st.level} · ${st.tier}º Patamar</span>
+              <span class="badge">${esc(st.cls.name)}${st.multiCls ? " / " + esc(st.multiCls.name) : ""} — ${esc(st.sub.name)}</span>
+              <span class="badge">${esc(heritage)} · ${esc(st.comm.name)}</span>
+              ${st.sub.spellcast ? `<span class="badge badge-hope">Conj.: ${esc(st.sub.spellcast)} (${fmtMod(char.attrs[attrKeyFromLabel(st.sub.spellcast)])})</span>` : ""}
+              ${state.campaignCode && state.campaignLinkedCharId === char.id ? `<span class="badge badge-fear">⚔ Mesa ${esc(state.campaignCode)}</span>` : ""}
+            </div>
           </div>
         </div>
         <div class="sheet-header-actions">
-          <button id="btn-sheet-damage" class="btn btn-danger btn-sm">⚔ Sofrer Dano</button>
+          <button id="btn-sheet-damage" class="btn btn-danger btn-sm">⚔ Dano</button>
           <button id="btn-sheet-rest" class="btn btn-hope btn-sm">🏕 Repouso</button>
           <button id="btn-sheet-levelup" class="btn btn-gold-outline btn-sm" ${st.level >= 10 ? "disabled" : ""}>⬆ Subir Nível</button>
           <button id="btn-sheet-death" class="btn btn-ghost btn-sm">💀 Morte</button>
-          <button id="btn-sheet-print" class="btn btn-ghost btn-sm" title="Imprimir ou salvar PDF">🖨</button>
+          <button id="btn-sheet-print" class="btn btn-ghost btn-sm" title="Imprimir ou PDF">🖨</button>
         </div>
-      </div>
-    `;
+      </div>`;
 
+    $("btn-edit-avatar").addEventListener("click", () => openAvatarModal(char));
     $("btn-sheet-damage").addEventListener("click", openDamageModal);
     $("btn-sheet-rest").addEventListener("click", openRestModal);
     $("btn-sheet-levelup").addEventListener("click", openLevelUpModal);
     $("btn-sheet-death").addEventListener("click", openDeathModal);
     $("btn-sheet-print").addEventListener("click", () => window.print());
 
-    // Tabs da Ficha
     const tabs = [
-      { id: "combate", label: "⚔ Combate & Atributos" },
+      { id: "combate", label: "⚔ Combate" },
       { id: "cartas", label: `✦ Cartas (${(char.cardsHand || []).length}/5)` },
       { id: "habilidades", label: "📜 Habilidades" },
-      { id: "equipamento", label: "🛡 Equipamento & Ouro" },
+      { id: "equipamento", label: "🛡 Equipamento & Mochila" },
       { id: "notas", label: "📖 História & Notas" }
     ];
-    if (char.classId === "druida") tabs.push({ id: "fera", label: "🐾 Forma de Fera" });
+    if (char.classId === "druida" || char.multiclassId === "druida") tabs.push({ id: "fera", label: "🐾 Forma de Fera" });
     if (char.classId === "patrulheiro" && char.subclassId === "treinador") tabs.push({ id: "companheiro", label: "🐺 Companheiro" });
 
     $("sheet-tabs").innerHTML = tabs
       .map((t) => `<button class="sheet-tab ${state.activeTab === t.id ? "active" : ""}" data-tab="${t.id}">${t.label}</button>`)
       .join("");
     $("sheet-tabs").querySelectorAll(".sheet-tab").forEach((b) => {
-      b.addEventListener("click", () => {
-        state.activeTab = b.dataset.tab;
-        renderSheet();
-      });
+      b.addEventListener("click", () => { state.activeTab = b.dataset.tab; renderSheet(); });
     });
 
     const content = $("sheet-content");
@@ -1124,23 +1090,62 @@
     else if (state.activeTab === "companheiro") renderTabCompanheiro(content, char, st);
   }
 
-  function attrKeyFromLabel(label) {
-    const found = DATA.attributes.find((a) => a.label.toLowerCase() === String(label || "").toLowerCase());
-    return found ? found.key : "agilidade";
+  function openAvatarModal(char) {
+    openModal(
+      "Retrato do Personagem",
+      `
+      <p class="small muted">Envie uma imagem do seu dispositivo. Ela será otimizada automaticamente (160×160) para funcionar 100% offline e sincronizar leve na nuvem.</p>
+      <div style="display:flex;align-items:center;gap:16px;margin:14px 0">
+        <div class="sheet-crest" id="avatar-preview-box">${char.avatar ? `<img src="${char.avatar}" alt="">` : esc((char.name || "?").charAt(0).toUpperCase())}</div>
+        <label class="btn btn-gold-outline file-label">
+          📷 Escolher Imagem
+          <input type="file" id="input-avatar-file" accept="image/*" hidden>
+        </label>
+      </div>`,
+      `<button class="btn btn-secondary" onclick="window.__closeModal()">Fechar</button>
+       ${char.avatar ? `<button class="btn btn-danger" id="btn-remove-avatar">Remover Foto</button>` : ""}`
+    );
+
+    $("input-avatar-file").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const dataUrl = await compressAvatarFile(f);
+        char.avatar = dataUrl;
+        saveCharacter(char, true);
+        closeModal();
+        renderSheet();
+        toast("Retrato atualizado!");
+      } catch (err) {
+        toast(err.message || "Erro ao processar imagem.");
+      }
+    });
+
+    if ($("btn-remove-avatar")) {
+      $("btn-remove-avatar").addEventListener("click", () => {
+        char.avatar = "";
+        saveCharacter(char, true);
+        closeModal();
+        renderSheet();
+        toast("Retrato removido.");
+      });
+    }
   }
 
-  // --- ABA 1: COMBATE & ATRIBUTOS ---
+  // --- ABA 1: COMBATE, CONDIÇÕES & MARCADORES DE CENA ---
   function renderTabCombate(container, char, st) {
     const buildPips = (total, filled, clsName, dataType, scars = 0) => {
       let html = "";
       for (let i = 0; i < total; i++) {
         const isScarred = dataType === "hope" && i >= total - scars;
         const isFilled = !isScarred && i < filled;
-        html += `<button class="pip ${isScarred ? "scarred" : isFilled ? clsName : ""}" data-pip="${dataType}" data-idx="${i}" title="${isScarred ? "Cicatriz (Espaço bloqueado)" : "Clique para marcar/desmarcar"}">${isScarred ? "✕" : isFilled ? "●" : ""}</button>`;
+        html += `<button class="pip ${isScarred ? "scarred" : isFilled ? clsName : ""}" data-pip="${dataType}" data-idx="${i}" title="${isScarred ? "Cicatriz" : "Clique para marcar/desmarcar"}">${isScarred ? "✕" : isFilled ? "●" : ""}</button>`;
       }
       return html;
     };
 
+    const baseConds = ["Vulnerável", "Oculto", "Contido"];
+    const customConds = (char.conditions || []).filter((c) => !baseConds.includes(c));
     const classResourceHtml = buildClassResourceWidget(char, st);
 
     container.innerHTML = `
@@ -1153,24 +1158,20 @@
               <span class="small muted">Proficiência: <strong style="color:var(--gold-bright)">${char.proficiency || 1}</strong></span>
             </div>
             <div class="attrs-grid">
-              ${DATA.attributes
-                .map(
-                  (a) => `
-                <button class="attr-box" data-roll-attr="${a.key}" title="Rolar Dados de Dualidade com ${a.label}">
+              ${DATA.attributes.map((a) => `
+                <button class="attr-box" data-roll-attr="${a.key}">
                   <div class="attr-name">${esc(a.label)}</div>
                   <div class="attr-val">${fmtMod(char.attrs[a.key])}</div>
                   <div class="attr-verbs">${esc(a.verbs)}</div>
-                </button>`
-                )
-                .join("")}
+                </button>`).join("")}
             </div>
           </div>
 
-          <!-- Armas Equipadas com Rolador de Dano -->
+          <!-- Armas Equipadas -->
           <div class="panel">
             <div class="panel-title">
               <span>Armas Ativas</span>
-              <button class="btn btn-ghost btn-xs" id="btn-goto-equip">Trocar</button>
+              <button class="btn btn-ghost btn-xs" id="btn-goto-equip">Trocar / Homebrew</button>
             </div>
             ${renderEquippedWeaponRow(st.wp, "Principal", char, st)}
             ${st.ws ? renderEquippedWeaponRow(st.ws, "Secundária", char, st) : ""}
@@ -1179,31 +1180,38 @@
           <!-- Experiências -->
           <div class="panel">
             <div class="panel-title">
-              <span>Experiências (1 Esperança para somar)</span>
+              <span>Experiências (1 Esperança)</span>
               <button class="btn btn-ghost btn-xs" id="btn-add-exp">+ Nova</button>
             </div>
-            ${(char.experiences || [])
-              .map(
-                (ex, i) => `
+            ${(char.experiences || []).map((ex, i) => `
               <div class="exp-item">
                 <span><strong>${esc(ex.name)}</strong></span>
                 <div style="display:flex;align-items:center;gap:6px">
                   <span class="badge badge-gold">${fmtMod(ex.value)}</span>
-                  <button class="btn btn-ghost btn-xs" data-edit-exp="${i}" title="Editar">✎</button>
-                  <button class="btn btn-danger btn-xs" data-del-exp="${i}" title="Remover">✕</button>
+                  <button class="btn btn-ghost btn-xs" data-edit-exp="${i}">✎</button>
+                  <button class="btn btn-danger btn-xs" data-del-exp="${i}">✕</button>
                 </div>
-              </div>`
-              )
-              .join("")}
+              </div>`).join("")}
           </div>
         </div>
 
         <div>
-          <!-- Defesa, Limiares & Trackers -->
+          <!-- Defesa, Condições, Limiares & Trackers -->
           <div class="panel">
             <div class="panel-title">
-              <span>Saúde, Armadura & Esperança</span>
+              <span>Saúde, Armadura & Condições</span>
               <span class="small muted">${esc(st.armor.name)}</span>
+            </div>
+
+            <!-- Condições de Cena -->
+            <div class="cond-bar">
+              ${baseConds.map((cond) => {
+                const active = (char.conditions || []).includes(cond);
+                const cls = active ? (cond === "Oculto" ? "active-buff" : "active") : "";
+                return `<button class="cond-chip ${cls}" data-toggle-cond="${esc(cond)}">${active ? "● " : ""}${esc(cond)}</button>`;
+              }).join("")}
+              ${customConds.map((cond) => `<button class="cond-chip active" data-toggle-cond="${esc(cond)}">● ${esc(cond)} ✕</button>`).join("")}
+              <button class="cond-chip" id="btn-add-cond">+ Condição</button>
             </div>
 
             <div class="combat-kpis">
@@ -1214,92 +1222,99 @@
 
             <div class="thresholds-bar">
               <div class="th-zone"><small>Dano Menor</small><strong>Marque 1 PV</strong></div>
-              <div class="th-num" title="Limiar Maior">${st.majorThreshold}</div>
+              <div class="th-num">${st.majorThreshold}</div>
               <div class="th-zone"><small>Dano Maior</small><strong>Marque 2 PV</strong></div>
-              <div class="th-num" title="Limiar Grave">${st.severeThreshold}</div>
+              <div class="th-num">${st.severeThreshold}</div>
               <div class="th-zone"><small>Dano Grave</small><strong>Marque 3 PV</strong></div>
             </div>
 
             <div class="tracker-row">
-              <div class="tracker-head">
-                <strong>Pontos de Vida Marcados (Dano)</strong>
-                <span>${char.hpMarked || 0} / ${st.maxHp}</span>
-              </div>
+              <div class="tracker-head"><strong>Pontos de Vida Marcados</strong><span>${char.hpMarked || 0} / ${st.maxHp}</span></div>
               <div class="tracker-pips">${buildPips(st.maxHp, char.hpMarked || 0, "filled-hp", "hp")}</div>
             </div>
-
             <div class="tracker-row">
-              <div class="tracker-head">
-                <strong>Pontos de Fadiga (PF)</strong>
-                <span>${char.stressMarked || 0} / ${st.maxStress}</span>
-              </div>
+              <div class="tracker-head"><strong>Pontos de Fadiga (PF)</strong><span>${char.stressMarked || 0} / ${st.maxStress}</span></div>
               <div class="tracker-pips">${buildPips(st.maxStress, char.stressMarked || 0, "filled-stress", "stress")}</div>
             </div>
-
             <div class="tracker-row">
-              <div class="tracker-head">
-                <strong>Pontos de Armadura Usados (PA)</strong>
-                <span>${char.armorMarked || 0} / ${st.maxArmor}</span>
-              </div>
-              <div class="tracker-pips">${st.maxArmor > 0 ? buildPips(st.maxArmor, char.armorMarked || 0, "filled-armor", "armor") : `<span class="small muted">Sem armadura equipada</span>`}</div>
+              <div class="tracker-head"><strong>Pontos de Armadura Usados (PA)</strong><span>${char.armorMarked || 0} / ${st.maxArmor}</span></div>
+              <div class="tracker-pips">${st.maxArmor > 0 ? buildPips(st.maxArmor, char.armorMarked || 0, "filled-armor", "armor") : `<span class="small muted">Sem armadura</span>`}</div>
             </div>
-
             <div class="tracker-row">
-              <div class="tracker-head">
-                <strong>Esperança ${char.scars ? `(${char.scars} Cicatriz${char.scars > 1 ? "es" : ""})` : ""}</strong>
-                <span>${char.hope ?? 2} / ${st.maxHope}</span>
-              </div>
+              <div class="tracker-head"><strong>Esperança ${char.scars ? `(${char.scars} Cicatriz${char.scars > 1 ? "es" : ""})` : ""}</strong><span>${char.hope ?? 2} / ${st.maxHope}</span></div>
               <div class="tracker-pips">${buildPips(6, char.hope ?? 2, "filled-hope", "hope", char.scars || 0)}</div>
             </div>
           </div>
 
-          <!-- Habilidade de Esperança & Recursos de Classe -->
+          <!-- Habilidade de Esperança & Marcadores Especiais de Classe -->
           <div class="panel">
             <div class="panel-title">
-              <span>Habilidade de Esperança</span>
-              <button class="btn btn-hope btn-xs" id="btn-spend-hope-feat" ${(char.hope ?? 0) < 3 ? "disabled" : ""}>Gastar 3 Esperança</button>
+              <span>Habilidade de Esperança & Classe</span>
+              <button class="btn btn-hope btn-xs" id="btn-spend-hope-feat" ${(char.hope ?? 0) < 3 ? "disabled" : ""}>Gastar 3 Esp.</button>
             </div>
             <p class="small" style="margin:0"><strong>${esc(st.cls.hopeFeature.name)}:</strong> ${esc(st.cls.hopeFeature.desc)}</p>
             ${classResourceHtml}
           </div>
         </div>
-      </div>
-    `;
+      </div>`;
 
-    // Bindings de Atributos -> Rolador de Dualidade
-    container.querySelectorAll("[data-roll-attr]").forEach((btn) => {
+    // Eventos Condições
+    container.querySelectorAll("[data-toggle-cond]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.diceSelectedAttr = btn.dataset.rollAttr;
-        openDiceDrawer();
+        const cond = btn.dataset.toggleCond;
+        const idx = char.conditions.indexOf(cond);
+        if (idx >= 0) char.conditions.splice(idx, 1);
+        else char.conditions.push(cond);
+        saveCharacter(char, true);
+        renderSheet();
+      });
+    });
+    $("btn-add-cond").addEventListener("click", () => {
+      openModal(
+        "Adicionar Condição de Cena",
+        `<label class="field-label">Nome da Condição</label><input type="text" id="m-cond-input" placeholder="Ex: Envenenado, Em Chamas, Inspirado...">`,
+        `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+         <button class="btn btn-primary" id="m-cond-save">Adicionar</button>`
+      );
+      $("m-cond-save").addEventListener("click", () => {
+        const val = $("m-cond-input").value.trim();
+        if (val && !char.conditions.includes(val)) {
+          char.conditions.push(val);
+          saveCharacter(char, true);
+          renderSheet();
+        }
+        closeModal();
       });
     });
 
-    // Bindings de Armas -> Rolador de Ataque e Dano
-    container.querySelectorAll("[data-atk-attr]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        let attr = btn.dataset.atkAttr;
-        if (attr === "Conjuração") attr = st.sub.spellcast || "Conhecimento";
-        state.diceSelectedAttr = attrKeyFromLabel(attr);
-        openDiceDrawer();
-      });
-    });
-    container.querySelectorAll("[data-dmg-expr]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        rollWeaponDamage(btn.dataset.dmgName, btn.dataset.dmgExpr, btn.dataset.dmgType, char, st);
-      });
-    });
+    // Atributos & Armas
+    container.querySelectorAll("[data-roll-attr]").forEach((btn) => btn.addEventListener("click", () => {
+      state.diceSelectedAttr = btn.dataset.rollAttr;
+      openDiceDrawer();
+    }));
+    container.querySelectorAll("[data-atk-attr]").forEach((btn) => btn.addEventListener("click", () => {
+      let attr = btn.dataset.atkAttr;
+      if (attr === "Conjuração") attr = st.sub.spellcast || "Conhecimento";
+      state.diceSelectedAttr = attrKeyFromLabel(attr);
+      openDiceDrawer();
+    }));
+    container.querySelectorAll("[data-dmg-expr]").forEach((btn) => btn.addEventListener("click", () => {
+      rollWeaponDamage(btn.dataset.dmgName, btn.dataset.dmgExpr, btn.dataset.dmgType, char, st);
+    }));
 
-    // Bindings de Pips
+    // Pips
     container.querySelectorAll("[data-pip]").forEach((pip) => {
       pip.addEventListener("click", () => {
-        const type = pip.dataset.pip;
-        const idx = Number(pip.dataset.idx);
+        const type = pip.dataset.pip, idx = Number(pip.dataset.idx);
         if (type === "hp") {
           char.hpMarked = idx + 1 === char.hpMarked ? idx : idx + 1;
           if (char.hpMarked >= st.maxHp) toast("⚠ Todos os PV marcados! Considere um Movimento de Morte.");
         } else if (type === "stress") {
           char.stressMarked = idx + 1 === char.stressMarked ? idx : idx + 1;
-          if (char.stressMarked >= st.maxStress) toast("⚠ PF esgotados! Você está Vulnerável.");
+          if (char.stressMarked >= st.maxStress && !char.conditions.includes("Vulnerável")) {
+            char.conditions.push("Vulnerável");
+            toast("⚠ PF esgotados! Condição Vulnerável ativada.");
+          }
         } else if (type === "armor") {
           char.armorMarked = idx + 1 === char.armorMarked ? idx : idx + 1;
         } else if (type === "hope") {
@@ -1318,31 +1333,20 @@
       toast(`Usou "${st.cls.hopeFeature.name}" (–3 Esperança)!`);
       renderSheet();
     });
-
-    $("btn-goto-equip").addEventListener("click", () => {
-      state.activeTab = "equipamento";
-      renderSheet();
-    });
-
+    $("btn-goto-equip").addEventListener("click", () => { state.activeTab = "equipamento"; renderSheet(); });
     $("btn-add-exp").addEventListener("click", () => openExperienceModal(char, -1));
-    container.querySelectorAll("[data-edit-exp]").forEach((b) =>
-      b.addEventListener("click", () => openExperienceModal(char, Number(b.dataset.editExp)))
-    );
-    container.querySelectorAll("[data-del-exp]").forEach((b) =>
-      b.addEventListener("click", () => {
-        char.experiences.splice(Number(b.dataset.delExp), 1);
-        saveCharacter(char, true);
-        renderSheet();
-      })
-    );
+    container.querySelectorAll("[data-edit-exp]").forEach((b) => b.addEventListener("click", () => openExperienceModal(char, Number(b.dataset.editExp))));
+    container.querySelectorAll("[data-del-exp]").forEach((b) => b.addEventListener("click", () => {
+      char.experiences.splice(Number(b.dataset.delExp), 1);
+      saveCharacter(char, true);
+      renderSheet();
+    }));
 
     bindClassResourceEvents(container, char, st);
   }
 
   function renderEquippedWeaponRow(w, slotLabel, char, st) {
-    if (!w) {
-      return `<div class="weapon-card"><span class="small muted">Nenhuma arma ${slotLabel.toLowerCase()} equipada.</span></div>`;
-    }
+    if (!w) return `<div class="weapon-card"><span class="small muted">Nenhuma arma ${slotLabel.toLowerCase()} equipada.</span></div>`;
     const prof = char.proficiency || 1;
     const dmgDisplay = `${prof}${w.damage} ${w.dmgType}`;
     return `
@@ -1357,23 +1361,57 @@
             <button class="btn btn-primary btn-xs" data-dmg-name="${esc(w.name)}" data-dmg-expr="${esc(w.damage)}" data-dmg-type="${esc(w.dmgType)}">🎲 ${esc(dmgDisplay)}</button>
           </div>
         </div>
-        ${w.feature && w.feature !== "—" ? `<div class="small" style="margin-top:6px;color:#dce1f4">${esc(w.feature)}</div>` : ""}
-      </div>
-    `;
+        ${w.feature && w.feature !== "—" ? `<div class="small" style="margin-top:6px;color:var(--text-soft)">${esc(w.feature)}</div>` : ""}
+      </div>`;
   }
 
   function buildClassResourceWidget(char, st) {
     let html = "";
-    if (char.classId === "serafim") {
+    const hasCls = (id) => char.classId === id || char.multiclassId === id;
+
+    if (hasCls("guardiao")) {
+      const maxDie = st.level >= 5 ? 6 : 4;
+      html += `
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <strong class="small" style="color:var(--gold-bright)">Determinação (d${maxDie})</strong>
+            <div class="small muted">${char.unstoppableActive ? `Ativa: +${char.unstoppableDie || 1} dano & reduz dano físico` : "Inativa"}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button class="btn ${char.unstoppableActive ? "btn-danger" : "btn-gold-outline"} btn-xs" id="btn-toggle-unstoppable">${char.unstoppableActive ? "Encerrar" : "Ativar"}</button>
+            ${char.unstoppableActive ? `<button class="btn btn-primary btn-xs" id="btn-inc-unstoppable">Dado: ${char.unstoppableDie || 1}/${maxDie} (+1)</button>` : ""}
+          </div>
+        </div>`;
+    }
+    if (hasCls("patrulheiro")) {
+      html += `
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+          <label class="field-label">Foco do Patrulheiro (Alvo Atual)</label>
+          <input type="text" id="input-ranger-focus" value="${esc(char.rangerFocus || "")}" placeholder="Nome da criatura marcada como Foco...">
+        </div>`;
+    }
+    if (hasCls("mago")) {
+      html += `
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div>
+            <strong class="small" style="color:var(--hope)">Padrões Estranhos (Alerta no 2d12)</strong>
+            <div class="small muted">Ao cair este número no 2d12: +1 Esperança ou –1 PF</div>
+          </div>
+          <select id="select-strange-pattern" style="width:82px">
+            ${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${Number(char.strangePattern || 7) === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}
+          </select>
+        </div>`;
+    }
+    if (hasCls("serafim")) {
       const dice = char.prayerDice || [];
       html += `
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
             <strong class="small" style="color:var(--gold-bright)">Dados de Oração (d4)</strong>
-            <button class="btn btn-ghost btn-xs" id="btn-roll-prayer">Rolar Início de Sessão</button>
+            <button class="btn btn-ghost btn-xs" id="btn-roll-prayer">Rolar Sessão</button>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${dice.length ? dice.map((v, i) => `<button class="badge badge-gold" data-use-prayer="${i}" title="Clique para gastar">d4: ${v} ✕</button>`).join("") : `<span class="small muted">Nenhum dado ativo.</span>`}
+            ${dice.length ? dice.map((v, i) => `<button class="badge badge-gold" data-use-prayer="${i}">d4: ${v} ✕</button>`).join("") : `<span class="small muted">Nenhum dado ativo.</span>`}
           </div>
         </div>`;
     }
@@ -1391,7 +1429,7 @@
     if (char.communityId === "maritima") {
       html += `
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
-          <strong class="small" style="color:var(--hope)">Marcadores de Maré (Conhecer a Maré)</strong>
+          <strong class="small" style="color:var(--hope)">Marcadores de Maré</strong>
           <div class="stepper-ctrl">
             <button class="btn btn-ghost btn-xs" id="btn-tide-dec">–</button>
             <strong>${char.tideTokens || 0} / ${st.level}</strong>
@@ -1403,48 +1441,63 @@
   }
 
   function bindClassResourceEvents(container, char, st) {
-    const prBtn = $("btn-roll-prayer");
-    if (prBtn) {
-      prBtn.addEventListener("click", () => {
+    if ($("btn-toggle-unstoppable")) {
+      $("btn-toggle-unstoppable").addEventListener("click", () => {
+        char.unstoppableActive = !char.unstoppableActive;
+        char.unstoppableDie = 1;
+        saveCharacter(char, true);
+        renderSheet();
+      });
+    }
+    if ($("btn-inc-unstoppable")) {
+      $("btn-inc-unstoppable").addEventListener("click", () => {
+        const maxDie = st.level >= 5 ? 6 : 4;
+        if ((char.unstoppableDie || 1) >= maxDie) {
+          char.unstoppableActive = false;
+          char.unstoppableDie = 1;
+          toast("Dado de Determinação excedeu o máximo — Determinação encerrada!");
+        } else {
+          char.unstoppableDie = (char.unstoppableDie || 1) + 1;
+        }
+        saveCharacter(char, true);
+        renderSheet();
+      });
+    }
+    if ($("input-ranger-focus")) {
+      $("input-ranger-focus").addEventListener("input", (e) => {
+        char.rangerFocus = e.target.value;
+        saveCharacter(char, true);
+      });
+    }
+    if ($("select-strange-pattern")) {
+      $("select-strange-pattern").addEventListener("change", (e) => {
+        char.strangePattern = Number(e.target.value);
+        saveCharacter(char, true);
+        toast(`Padrão Estranho definido para ${char.strangePattern}.`);
+      });
+    }
+    if ($("btn-roll-prayer")) {
+      $("btn-roll-prayer").addEventListener("click", () => {
         const count = Math.max(1, Number(char.attrs[attrKeyFromLabel(st.sub.spellcast)] || 1));
         char.prayerDice = Array.from({ length: count }, () => rollDie(4));
         saveCharacter(char, true);
-        toast(`Dados de Oração rolados: [${char.prayerDice.join(", ")}]`);
+        toast(`Dados de Oração: [${char.prayerDice.join(", ")}]`);
         renderSheet();
       });
     }
-    container.querySelectorAll("[data-use-prayer]").forEach((b) => {
-      b.addEventListener("click", () => {
-        const i = Number(b.dataset.usePrayer);
-        const val = char.prayerDice.splice(i, 1)[0];
-        saveCharacter(char, true);
-        toast(`Dado de Oração (${val}) gasto!`);
-        renderSheet();
-      });
-    });
+    container.querySelectorAll("[data-use-prayer]").forEach((b) => b.addEventListener("click", () => {
+      const val = char.prayerDice.splice(Number(b.dataset.usePrayer), 1)[0];
+      saveCharacter(char, true);
+      toast(`Dado de Oração (${val}) gasto!`);
+      renderSheet();
+    }));
     if ($("btn-slayer-dec")) {
-      $("btn-slayer-dec").addEventListener("click", () => {
-        char.slayerDice = Math.max(0, (char.slayerDice || 0) - 1);
-        saveCharacter(char, true);
-        renderSheet();
-      });
-      $("btn-slayer-inc").addEventListener("click", () => {
-        char.slayerDice = Math.min(char.proficiency || 1, (char.slayerDice || 0) + 1);
-        saveCharacter(char, true);
-        renderSheet();
-      });
+      $("btn-slayer-dec").addEventListener("click", () => { char.slayerDice = Math.max(0, (char.slayerDice || 0) - 1); saveCharacter(char, true); renderSheet(); });
+      $("btn-slayer-inc").addEventListener("click", () => { char.slayerDice = Math.min(char.proficiency || 1, (char.slayerDice || 0) + 1); saveCharacter(char, true); renderSheet(); });
     }
     if ($("btn-tide-dec")) {
-      $("btn-tide-dec").addEventListener("click", () => {
-        char.tideTokens = Math.max(0, (char.tideTokens || 0) - 1);
-        saveCharacter(char, true);
-        renderSheet();
-      });
-      $("btn-tide-inc").addEventListener("click", () => {
-        char.tideTokens = Math.min(st.level, (char.tideTokens || 0) + 1);
-        saveCharacter(char, true);
-        renderSheet();
-      });
+      $("btn-tide-dec").addEventListener("click", () => { char.tideTokens = Math.max(0, (char.tideTokens || 0) - 1); saveCharacter(char, true); renderSheet(); });
+      $("btn-tide-inc").addEventListener("click", () => { char.tideTokens = Math.min(st.level, (char.tideTokens || 0) + 1); saveCharacter(char, true); renderSheet(); });
     }
   }
 
@@ -1462,17 +1515,11 @@
       return `
         <div class="domain-card" style="--dom-color:${dom.color}">
           <div>
-            <div class="domain-card-head">
-              <h4>${esc(card.name)}</h4>
-              <span class="badge badge-domain" style="background:${dom.color}">${dom.icon} ${card.domain}</span>
-            </div>
-            <div class="domain-card-sub">${esc(card.type)} · Nv. ${card.level} · Custo de troca: <strong>${card.recall} PF</strong></div>
+            <div class="domain-card-head"><h4>${esc(card.name)}</h4><span class="badge badge-domain" style="background:${dom.color}">${dom.icon} ${card.domain}</span></div>
+            <div class="domain-card-sub">${esc(card.type)} · Nv. ${card.level} · Troca: <strong>${card.recall} PF</strong></div>
             <p class="domain-card-desc">${esc(card.desc)}</p>
           </div>
-          <div class="domain-card-foot">
-            ${actionBtn}
-            <button class="btn btn-danger btn-xs" data-card-remove="${card.id}" data-loc="${location}" title="Remover carta">✕</button>
-          </div>
+          <div class="domain-card-foot">${actionBtn}<button class="btn btn-danger btn-xs" data-card-remove="${card.id}">✕</button></div>
         </div>`;
     };
 
@@ -1480,167 +1527,125 @@
       <div class="panel">
         <div class="panel-title">
           <span>Mão Ativa (${hand.length} / 5 cartas)</span>
-          <button class="btn btn-primary btn-sm" id="btn-open-grimoire">+ Adicionar Carta do Grimório</button>
+          <button class="btn btn-primary btn-sm" id="btn-open-grimoire">+ Adicionar do Grimório</button>
         </div>
-        ${hand.length ? `<div class="cards-grid">${hand.map((c) => renderCardBox(c, "hand")).join("")}</div>` : `<p class="muted">Nenhuma carta na mão ativa. Clique em "+ Adicionar Carta do Grimório".</p>`}
+        ${hand.length ? `<div class="cards-grid">${hand.map((c) => renderCardBox(c, "hand")).join("")}</div>` : `<p class="muted">Nenhuma carta na mão ativa.</p>`}
       </div>
-
       <div class="panel">
-        <div class="panel-title">
-          <span>Reserva (${vault.length} cartas)</span>
-          <span class="small muted">Trazer uma carta da reserva em cena custa seu Custo de Troca em PF.</span>
-        </div>
-        ${vault.length ? `<div class="cards-grid">${vault.map((c) => renderCardBox(c, "vault")).join("")}</div>` : `<p class="muted">Sua reserva está vazia.</p>`}
-      </div>
-    `;
+        <div class="panel-title"><span>Reserva (${vault.length} cartas)</span><span class="small muted">Trocar em cena custa o Custo de Troca em PF.</span></div>
+        ${vault.length ? `<div class="cards-grid">${vault.map((c) => renderCardBox(c, "vault")).join("")}</div>` : `<p class="muted">Reserva vazia.</p>`}
+      </div>`;
 
     $("btn-open-grimoire").addEventListener("click", () => openGrimoireModal(char, st));
-
-    container.querySelectorAll("[data-card-move]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const cid = btn.dataset.cid;
-        const dir = btn.dataset.cardMove;
-        const card = getCardById(cid);
-        if (dir === "toVault") {
-          char.cardsHand = char.cardsHand.filter((x) => x !== cid);
-          if (!char.cardsVault.includes(cid)) char.cardsVault.push(cid);
-          toast(`"${card.name}" movida para a Reserva.`);
-        } else {
-          if (char.cardsHand.length >= 5) {
-            toast("Sua mão já tem 5 cartas! Envie uma à Reserva primeiro.");
-            return;
-          }
-          char.cardsVault = char.cardsVault.filter((x) => x !== cid);
-          char.cardsHand.push(cid);
-          if (card.recall > 0) {
-            char.stressMarked = Math.min(st.maxStress, (char.stressMarked || 0) + card.recall);
-            toast(`"${card.name}" trazida à mão (+${card.recall} PF marcados).`);
-          } else {
-            toast(`"${card.name}" trazida à mão (0 PF).`);
-          }
-        }
-        saveCharacter(char, true);
-        renderSheet();
-      });
-    });
-
-    container.querySelectorAll("[data-card-remove]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const cid = btn.dataset.cardRemove;
+    container.querySelectorAll("[data-card-move]").forEach((btn) => btn.addEventListener("click", () => {
+      const cid = btn.dataset.cid, card = getCardById(cid);
+      if (btn.dataset.cardMove === "toVault") {
         char.cardsHand = char.cardsHand.filter((x) => x !== cid);
+        if (!char.cardsVault.includes(cid)) char.cardsVault.push(cid);
+        toast(`"${card.name}" movida para a Reserva.`);
+      } else {
+        if (char.cardsHand.length >= 5) { toast("Mão cheia (máx. 5). Envie uma carta à Reserva primeiro."); return; }
         char.cardsVault = char.cardsVault.filter((x) => x !== cid);
-        saveCharacter(char, true);
-        renderSheet();
-      });
-    });
+        char.cardsHand.push(cid);
+        if (card.recall > 0) char.stressMarked = Math.min(st.maxStress, (char.stressMarked || 0) + card.recall);
+        toast(`"${card.name}" trazida à mão (+${card.recall} PF).`);
+      }
+      saveCharacter(char, true);
+      renderSheet();
+    }));
+    container.querySelectorAll("[data-card-remove]").forEach((btn) => btn.addEventListener("click", () => {
+      const cid = btn.dataset.cardRemove;
+      char.cardsHand = char.cardsHand.filter((x) => x !== cid);
+      char.cardsVault = char.cardsVault.filter((x) => x !== cid);
+      saveCharacter(char, true);
+      renderSheet();
+    }));
   }
 
-  // --- ABA 3: HABILIDADES ---
+  // --- ABA 3: HABILIDADES (INCLUINDO MULTICLASSE) ---
   function renderTabHabilidades(container, char, st) {
     container.innerHTML = `
       <div class="panel">
         <div class="panel-title"><span>Habilidades de Classe — ${esc(st.cls.name)}</span></div>
-        <div class="feature-block">
-          <h4>✦ Habilidade de Esperança: ${esc(st.cls.hopeFeature.name)} (3 Esperança)</h4>
-          <p>${esc(st.cls.hopeFeature.desc)}</p>
-        </div>
-        ${st.cls.classFeatures
-          .map(
-            (f) => `
-          <div class="feature-block">
-            <h4>${esc(f.name)}</h4>
-            <p>${esc(f.desc)}</p>
-          </div>`
-          )
-          .join("")}
+        <div class="feature-block"><h4>✦ Habilidade de Esperança: ${esc(st.cls.hopeFeature.name)} (3 Esp.)</h4><p>${esc(st.cls.hopeFeature.desc)}</p></div>
+        ${st.cls.classFeatures.map((f) => `<div class="feature-block"><h4>${esc(f.name)}</h4><p>${esc(f.desc)}</p></div>`).join("")}
       </div>
+
+      ${st.multiCls ? `
+      <div class="panel">
+        <div class="panel-title">
+          <span>Multiclasse — ${esc(st.multiCls.name)}</span>
+          <span class="badge badge-gold">Domínio: ${esc(char.multiclassDomain)}</span>
+        </div>
+        ${st.multiCls.classFeatures.map((f) => `<div class="feature-block"><h4>${esc(f.name)}</h4><p>${esc(f.desc)}</p></div>`).join("")}
+      </div>` : ""}
 
       <div class="panel">
         <div class="panel-title">
           <span>Subclasse — ${esc(st.sub.name)}</span>
           <span class="badge badge-gold">${char.subclassTier === "maestria" ? "Maestria" : char.subclassTier === "especializacao" ? "Especialização" : "Fundamental"}</span>
         </div>
-        <div class="feature-block">
-          <h4>Fundamental</h4>
-          <p>${esc(st.sub.fundamental)}</p>
-        </div>
-        <div class="feature-block" style="opacity:${char.subclassTier === "fundamental" ? "0.5" : "1"}">
-          <h4>Especialização ${char.subclassTier === "fundamental" ? "(Desbloqueia no 3º Patamar)" : "✔"}</h4>
-          <p>${esc(st.sub.especializacao)}</p>
-        </div>
-        <div class="feature-block" style="opacity:${char.subclassTier === "maestria" ? "1" : "0.5"}">
-          <h4>Maestria ${char.subclassTier === "maestria" ? "✔" : "(Desbloqueia no 4º Patamar)"}</h4>
-          <p>${esc(st.sub.maestria)}</p>
-        </div>
+        <div class="feature-block"><h4>Fundamental</h4><p>${esc(st.sub.fundamental)}</p></div>
+        <div class="feature-block" style="opacity:${char.subclassTier === "fundamental" ? "0.5" : "1"}"><h4>Especialização</h4><p>${esc(st.sub.especializacao)}</p></div>
+        <div class="feature-block" style="opacity:${char.subclassTier === "maestria" ? "1" : "0.5"}"><h4>Maestria</h4><p>${esc(st.sub.maestria)}</p></div>
       </div>
 
       <div class="panel">
         <div class="panel-title"><span>Herança — ${char.mixedAncestry ? `${esc(st.anc1.name)} / ${esc(st.anc2.name)}` : esc(st.anc1.name)} & ${esc(st.comm.name)}</span></div>
-        <div class="feature-block">
-          <h4>Ancestralidade (1ª): ${esc(st.ancF1.name)}</h4>
-          <p>${esc(st.ancF1.desc)}</p>
-        </div>
-        <div class="feature-block">
-          <h4>Ancestralidade (2ª): ${esc(st.ancF2.name)}</h4>
-          <p>${esc(st.ancF2.desc)}</p>
-        </div>
-        <div class="feature-block">
-          <h4>Comunidade (${esc(st.comm.name)}): ${esc(st.comm.feature.name)}</h4>
-          <p>${esc(st.comm.feature.desc)}</p>
-        </div>
-      </div>
-    `;
+        <div class="feature-block"><h4>Ancestralidade (1ª): ${esc(st.ancF1.name)}</h4><p>${esc(st.ancF1.desc)}</p></div>
+        <div class="feature-block"><h4>Ancestralidade (2ª): ${esc(st.ancF2.name)}</h4><p>${esc(st.ancF2.desc)}</p></div>
+        <div class="feature-block"><h4>Comunidade (${esc(st.comm.name)}): ${esc(st.comm.feature.name)}</h4><p>${esc(st.comm.feature.desc)}</p></div>
+      </div>`;
   }
 
-  // --- ABA 4: EQUIPAMENTO & OURO ---
+  // --- ABA 4: EQUIPAMENTO, HOMEBREW & MOCHILA ESTRUTURADA ---
   function renderTabEquipamento(container, char, st) {
     const g = char.gold || { punhados: 1, bolsas: 0, baus: 0 };
+    const allWp = getAllPrimaryWeapons(char);
+    const allWs = getAllSecondaryWeapons(char);
+    const allArm = getAllArmors(char);
+
+    const presets = [
+      { name: "Poção de Vida Menor", type: "Consumível", desc: "Recupere 1d4 PV" },
+      { name: "Poção de Fadiga Menor", type: "Consumível", desc: "Recupere 1d4 PF" },
+      { name: "Poção de Vida Maior", type: "Consumível", desc: "Recupere 1d8+2 PV" },
+      { name: "Tocha", type: "Equipamento", desc: "Ilumina área próxima" }
+    ];
+
     container.innerHTML = `
       <div class="panel">
-        <div class="panel-title"><span>Armas e Armadura Equipadas</span></div>
+        <div class="panel-title">
+          <span>Armas & Armadura</span>
+          <button class="btn btn-gold-outline btn-xs" id="btn-add-homebrew">✦ Criar Homebrew</button>
+        </div>
         <div class="form-grid-3">
           <div>
             <label class="field-label">Arma Principal</label>
             <select id="eq-wp">
               <option value="">Nenhuma</option>
-              ${DATA.weaponsPrimary
-                .map((w) => `<option value="${w.id}" ${w.id === char.primaryWeaponId ? "selected" : ""}>[P${w.tier}] ${esc(w.name)} (${w.damage} ${w.dmgType})</option>`)
-                .join("")}
+              ${allWp.map((w) => `<option value="${w.id}" ${w.id === char.primaryWeaponId ? "selected" : ""}>${w.homebrew ? "[HB] " : `[P${w.tier}] `}${esc(w.name)} (${w.damage} ${w.dmgType})</option>`).join("")}
             </select>
           </div>
           <div>
             <label class="field-label">Arma Secundária / Escudo</label>
             <select id="eq-ws">
               <option value="">Nenhuma</option>
-              ${DATA.weaponsSecondary
-                .map((w) => `<option value="${w.id}" ${w.id === char.secondaryWeaponId ? "selected" : ""}>[P${w.tier}] ${esc(w.name)} (${w.damage} ${w.dmgType})</option>`)
-                .join("")}
+              ${allWs.map((w) => `<option value="${w.id}" ${w.id === char.secondaryWeaponId ? "selected" : ""}>${w.homebrew ? "[HB] " : `[P${w.tier}] `}${esc(w.name)} (${w.damage} ${w.dmgType})</option>`).join("")}
             </select>
           </div>
           <div>
             <label class="field-label">Armadura Ativa</label>
             <select id="eq-armor">
-              ${DATA.armors
-                .map((a) => `<option value="${a.id}" ${a.id === char.armorId ? "selected" : ""}>[P${a.tier}] ${esc(a.name)} (${a.major}/${a.severe} · ${a.score} PA)</option>`)
-                .join("")}
+              ${allArm.map((a) => `<option value="${a.id}" ${a.id === char.armorId ? "selected" : ""}>${a.homebrew ? "[HB] " : `[P${a.tier}] `}${esc(a.name)} (${a.major}/${a.severe} · ${a.score} PA)</option>`).join("")}
             </select>
           </div>
         </div>
       </div>
 
       <div class="panel">
-        <div class="panel-title">
-          <span>Ouro</span>
-          <span class="small muted">10 Punhados = 1 Bolsa · 10 Bolsas = 1 Baú</span>
-        </div>
+        <div class="panel-title"><span>Ouro</span><span class="small muted">10 Punhados = 1 Bolsa · 10 Bolsas = 1 Baú</span></div>
         <div class="gold-grid">
-          ${[
-            ["punhados", "Punhados"],
-            ["bolsas", "Bolsas"],
-            ["baus", "Baús"]
-          ]
-            .map(
-              ([k, lbl]) => `
+          ${[["punhados", "Punhados"], ["bolsas", "Bolsas"], ["baus", "Baús"]].map(([k, lbl]) => `
             <div class="gold-box">
               <small>${lbl}</small>
               <div class="stepper-ctrl">
@@ -1648,99 +1653,210 @@
                 <strong>${g[k] || 0}</strong>
                 <button class="btn btn-ghost btn-xs" data-gold="${k}" data-delta="1">+</button>
               </div>
-            </div>`
-            )
-            .join("")}
+            </div>`).join("")}
         </div>
       </div>
 
       <div class="panel">
-        <div class="panel-title"><span>Inventário & Consumíveis</span></div>
-        <textarea id="eq-inv" rows="6" placeholder="Anote poções, itens de missão, tesouros e suprimentos...">${esc(char.inventory || "")}</textarea>
-      </div>
-    `;
+        <div class="panel-title">
+          <span>Mochila & Consumíveis (${char.items.length})</span>
+          <button class="btn btn-primary btn-xs" id="btn-add-item">+ Novo Item</button>
+        </div>
+        <div class="inv-presets">
+          ${presets.map((p, i) => `<button class="btn btn-ghost btn-xs" data-preset-item="${i}">+ ${esc(p.name)}</button>`).join("")}
+        </div>
+        ${char.items.length ? char.items.map((it, i) => `
+          <div class="inv-item-row">
+            <div class="inv-item-info">
+              <strong>${esc(it.name)}</strong> <span class="badge">${esc(it.type)}</span>
+              ${it.desc ? `<div class="small muted">${esc(it.desc)}</div>` : ""}
+            </div>
+            <div class="inv-item-actions">
+              <button class="btn btn-ghost btn-xs" data-it-qty="${i}" data-d="-1">–</button>
+              <strong>${it.qty || 1}</strong>
+              <button class="btn btn-ghost btn-xs" data-it-qty="${i}" data-d="1">+</button>
+              ${it.type === "Consumível" ? `<button class="btn btn-hope btn-xs" data-it-use="${i}">✦ Usar</button>` : ""}
+              <button class="btn btn-danger btn-xs" data-it-del="${i}">✕</button>
+            </div>
+          </div>`).join("") : `<p class="small muted">Mochila vazia. Use os atalhos acima ou clique em "+ Novo Item".</p>`}
+        <label class="field-label" style="margin-top:14px">Anotações Livres de Inventário / Tesouros</label>
+        <textarea id="eq-inv" rows="3" placeholder="Detalhes extras de itens...">${esc(char.inventory || "")}</textarea>
+      </div>`;
 
-    $("eq-wp").addEventListener("change", (e) => {
-      char.primaryWeaponId = e.target.value;
+    $("eq-wp").addEventListener("change", (e) => { char.primaryWeaponId = e.target.value; saveCharacter(char, true); renderSheet(); });
+    $("eq-ws").addEventListener("change", (e) => { char.secondaryWeaponId = e.target.value; saveCharacter(char, true); renderSheet(); });
+    $("eq-armor").addEventListener("change", (e) => { char.armorId = e.target.value; char.armorMarked = 0; saveCharacter(char, true); renderSheet(); });
+    $("btn-add-homebrew").addEventListener("click", () => openHomebrewModal(char));
+
+    container.querySelectorAll("[data-gold]").forEach((b) => b.addEventListener("click", () => {
+      const k = b.dataset.gold, d = Number(b.dataset.delta);
+      char.gold = char.gold || { punhados: 0, bolsas: 0, baus: 0 };
+      char.gold[k] = Math.max(0, (char.gold[k] || 0) + d);
       saveCharacter(char, true);
       renderSheet();
-    });
-    $("eq-ws").addEventListener("change", (e) => {
-      char.secondaryWeaponId = e.target.value;
+    }));
+
+    container.querySelectorAll("[data-preset-item]").forEach((b) => b.addEventListener("click", () => {
+      const p = presets[Number(b.dataset.presetItem)];
+      const existing = char.items.find((x) => x.name === p.name);
+      if (existing) existing.qty = (existing.qty || 1) + 1;
+      else char.items.push({ id: uid(), name: p.name, qty: 1, type: p.type, desc: p.desc });
       saveCharacter(char, true);
       renderSheet();
-    });
-    $("eq-armor").addEventListener("change", (e) => {
-      char.armorId = e.target.value;
-      char.armorMarked = 0;
-      saveCharacter(char, true);
-      renderSheet();
-    });
-    container.querySelectorAll("[data-gold]").forEach((b) => {
-      b.addEventListener("click", () => {
-        const k = b.dataset.gold;
-        const d = Number(b.dataset.delta);
-        char.gold = char.gold || { punhados: 0, bolsas: 0, baus: 0 };
-        char.gold[k] = Math.max(0, (char.gold[k] || 0) + d);
+      toast(`${p.name} adicionado!`);
+    }));
+
+    $("btn-add-item").addEventListener("click", () => {
+      openModal(
+        "Novo Item na Mochila",
+        `
+        <div class="form-grid-2">
+          <div><label class="field-label">Nome *</label><input type="text" id="it-name" placeholder="Ex: Antídoto, Amuleto..."></div>
+          <div><label class="field-label">Tipo</label><select id="it-type"><option>Consumível</option><option>Equipamento</option><option>Tesouro</option></select></div>
+        </div>
+        <div class="form-grid-2" style="margin-top:10px">
+          <div><label class="field-label">Quantidade</label><input type="number" id="it-qty" value="1" min="1"></div>
+          <div><label class="field-label">Efeito / Descrição</label><input type="text" id="it-desc" placeholder="Ex: Recupere 1d4 PV"></div>
+        </div>`,
+        `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+         <button class="btn btn-primary" id="it-save">Adicionar</button>`
+      );
+      $("it-save").addEventListener("click", () => {
+        const name = $("it-name").value.trim();
+        if (!name) return;
+        char.items.push({ id: uid(), name, type: $("it-type").value, qty: Number($("it-qty").value || 1), desc: $("it-desc").value.trim() });
         saveCharacter(char, true);
+        closeModal();
         renderSheet();
       });
     });
-    $("eq-inv").addEventListener("input", (e) => {
-      char.inventory = e.target.value;
+
+    container.querySelectorAll("[data-it-qty]").forEach((b) => b.addEventListener("click", () => {
+      const it = char.items[Number(b.dataset.itQty)];
+      it.qty = Math.max(0, (it.qty || 1) + Number(b.dataset.d));
+      if (it.qty === 0) char.items.splice(Number(b.dataset.itQty), 1);
       saveCharacter(char, true);
+      renderSheet();
+    }));
+
+    container.querySelectorAll("[data-it-use]").forEach((b) => b.addEventListener("click", () => {
+      const idx = Number(b.dataset.itUse);
+      const it = char.items[idx];
+      let msg = `Usou ${it.name}!`;
+      if (/vida/i.test(it.name) || /pv/i.test(it.desc || "")) {
+        const heal = /maior/i.test(it.name) ? rollDie(8) + 2 : rollDie(4);
+        char.hpMarked = Math.max(0, (char.hpMarked || 0) - heal);
+        msg = `Usou ${it.name}: recuperou ${heal} PV!`;
+      } else if (/fadiga/i.test(it.name) || /pf/i.test(it.desc || "")) {
+        const heal = rollDie(4);
+        char.stressMarked = Math.max(0, (char.stressMarked || 0) - heal);
+        msg = `Usou ${it.name}: recuperou ${heal} PF!`;
+      }
+      it.qty = (it.qty || 1) - 1;
+      if (it.qty <= 0) char.items.splice(idx, 1);
+      saveCharacter(char, true);
+      renderSheet();
+      toast(msg);
+    }));
+
+    container.querySelectorAll("[data-it-del]").forEach((b) => b.addEventListener("click", () => {
+      char.items.splice(Number(b.dataset.itDel), 1);
+      saveCharacter(char, true);
+      renderSheet();
+    }));
+
+    $("eq-inv").addEventListener("input", (e) => { char.inventory = e.target.value; saveCharacter(char, true); });
+  }
+
+  function openHomebrewModal(char) {
+    openModal(
+      "Criar Equipamento Customizado (Homebrew)",
+      `
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label">Tipo</label>
+          <select id="hb-kind">
+            <option value="wp">Arma Principal</option>
+            <option value="ws">Arma Secundária / Escudo</option>
+            <option value="arm">Armadura</option>
+          </select>
+        </div>
+        <div><label class="field-label">Nome *</label><input type="text" id="hb-name" placeholder="Ex: Lâmina do Crepúsculo"></div>
+      </div>
+      <div id="hb-weapon-fields" class="form-grid-3" style="margin-top:10px">
+        <div><label class="field-label">Atributo</label><select id="hb-attr">${DATA.attributes.map((a) => `<option>${a.label}</option>`).join("")}</select></div>
+        <div><label class="field-label">Dano (ex: d10+4)</label><input type="text" id="hb-dmg" value="d8+2"></div>
+        <div><label class="field-label">Tipo de Dano</label><select id="hb-dmgtype"><option value="fís">Físico</option><option value="mág">Mágico</option></select></div>
+        <div><label class="field-label">Alcance</label><select id="hb-range"><option>Corpo a corpo</option><option>Muito próximo</option><option>Próximo</option><option>Distante</option><option>Muito distante</option></select></div>
+        <div><label class="field-label">Empunhadura</label><select id="hb-burden"><option>Uma mão</option><option>Duas mãos</option></select></div>
+        <div><label class="field-label">Habilidade</label><input type="text" id="hb-feat" placeholder="Opcional"></div>
+      </div>
+      <div id="hb-armor-fields" class="form-grid-3 hidden" style="margin-top:10px">
+        <div><label class="field-label">Limiar Maior Base</label><input type="number" id="hb-maj" value="8"></div>
+        <div><label class="field-label">Limiar Grave Base</label><input type="number" id="hb-sev" value="18"></div>
+        <div><label class="field-label">Armadura Base (PA)</label><input type="number" id="hb-pa" value="4"></div>
+      </div>`,
+      `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+       <button class="btn btn-primary" id="hb-save">✦ Salvar & Equipar</button>`
+    );
+
+    $("hb-kind").addEventListener("change", (e) => {
+      const isArm = e.target.value === "arm";
+      $("hb-weapon-fields").classList.toggle("hidden", isArm);
+      $("hb-armor-fields").classList.toggle("hidden", !isArm);
+    });
+
+    $("hb-save").addEventListener("click", () => {
+      const kind = $("hb-kind").value;
+      const name = $("hb-name").value.trim();
+      if (!name) { toast("Informe um nome."); return; }
+      const id = "hb_" + uid();
+
+      if (kind === "arm") {
+        char.customArmors.push({ id, name, tier: 1, major: Number($("hb-maj").value || 7), severe: Number($("hb-sev").value || 15), score: Number($("hb-pa").value || 4), evasionMod: 0, feature: "Homebrew", homebrew: true });
+        char.armorId = id;
+        char.armorMarked = 0;
+      } else {
+        const obj = { id, name, tier: 1, category: $("hb-dmgtype").value === "mág" ? "Mágica" : "Física", attr: $("hb-attr").value, range: $("hb-range").value, damage: $("hb-dmg").value.trim() || "d8", dmgType: $("hb-dmgtype").value, burden: $("hb-burden").value, feature: $("hb-feat").value.trim() || "Homebrew", homebrew: true };
+        if (kind === "wp") { char.customWeaponsPrimary.push(obj); char.primaryWeaponId = id; }
+        else { char.customWeaponsSecondary.push(obj); char.secondaryWeaponId = id; }
+      }
+      saveCharacter(char, true);
+      closeModal();
+      renderSheet();
+      toast(`"${name}" criado e equipado!`);
     });
   }
 
-  // --- ABA 5: HISTÓRIA & NOTAS (+ EDIÇÃO DE IDENTIDADE) ---
+  // --- ABA 5: HISTÓRIA & NOTAS ---
   function renderTabNotas(container, char, st) {
     container.innerHTML = `
       <div class="panel">
-        <div class="panel-title"><span>Identidade & Ajustes Rápidos</span></div>
+        <div class="panel-title"><span>Identidade & Ajustes Rápidos</span><button class="btn btn-gold-outline btn-xs" id="btn-note-avatar">📷 Retrato</button></div>
         <div class="form-grid-3">
-          <div>
-            <label class="field-label">Nome</label>
-            <input type="text" id="note-name" value="${esc(char.name)}">
-          </div>
-          <div>
-            <label class="field-label">Pronomes</label>
-            <input type="text" id="note-pronouns" value="${esc(char.pronouns || "")}">
-          </div>
-          <div>
-            <label class="field-label">Cicatrizes (0–6)</label>
-            <input type="number" id="note-scars" min="0" max="6" value="${char.scars || 0}">
-          </div>
+          <div><label class="field-label">Nome</label><input type="text" id="note-name" value="${esc(char.name)}"></div>
+          <div><label class="field-label">Pronomes</label><input type="text" id="note-pronouns" value="${esc(char.pronouns || "")}"></div>
+          <div><label class="field-label">Cicatrizes (0–6)</label><input type="number" id="note-scars" min="0" max="6" value="${char.scars || 0}"></div>
         </div>
       </div>
-
       <div class="panel">
         <div class="panel-title"><span>Origem & Perguntas da Classe</span></div>
         <p class="small muted">${st.cls.backgroundQuestions.map((q) => `• ${esc(q)}`).join("<br>")}</p>
-        <textarea id="note-bg" rows="4" placeholder="Escreva a história do seu personagem...">${esc(char.background || "")}</textarea>
+        <textarea id="note-bg" rows="4" placeholder="História do personagem...">${esc(char.background || "")}</textarea>
       </div>
-
       <div class="panel">
         <div class="panel-title"><span>Vínculos com o Grupo</span></div>
         <p class="small muted">${st.cls.connections.map((q) => `• ${esc(q)}`).join("<br>")}</p>
-        <textarea id="note-conn" rows="4" placeholder="Anote os vínculos com os outros aventureiros...">${esc(char.connections || "")}</textarea>
+        <textarea id="note-conn" rows="4" placeholder="Vínculos...">${esc(char.connections || "")}</textarea>
       </div>
-
       <div class="panel">
         <div class="panel-title"><span>Anotações de Campanha</span></div>
-        <textarea id="note-misc" rows="5" placeholder="NPCs, pistas, locais, objetivos...">${esc(char.notes || "")}</textarea>
-      </div>
-    `;
+        <textarea id="note-misc" rows="5" placeholder="NPCs, pistas, locais...">${esc(char.notes || "")}</textarea>
+      </div>`;
 
-    $("note-name").addEventListener("change", (e) => {
-      char.name = e.target.value.trim() || "Sem Nome";
-      saveCharacter(char, true);
-      renderSheet();
-    });
-    $("note-pronouns").addEventListener("change", (e) => {
-      char.pronouns = e.target.value.trim();
-      saveCharacter(char, true);
-      renderSheet();
-    });
+    $("btn-note-avatar").addEventListener("click", () => openAvatarModal(char));
+    $("note-name").addEventListener("change", (e) => { char.name = e.target.value.trim() || "Sem Nome"; saveCharacter(char, true); renderSheet(); });
+    $("note-pronouns").addEventListener("change", (e) => { char.pronouns = e.target.value.trim(); saveCharacter(char, true); renderSheet(); });
     $("note-scars").addEventListener("change", (e) => {
       char.scars = Math.max(0, Math.min(6, Number(e.target.value) || 0));
       char.hope = Math.min(char.hope ?? 2, 6 - char.scars);
@@ -1752,84 +1868,57 @@
     $("note-misc").addEventListener("input", (e) => { char.notes = e.target.value; saveCharacter(char, true); });
   }
 
-  // --- ABA CONDICIONAL: FORMA DE FERA (DRUIDA) ---
+  // --- ABAS CONDICIONAIS: FORMA DE FERA & COMPANHEIRO ---
   function renderTabFera(container, char, st) {
     const forms = DATA.beastforms.filter((f) => f.tier <= st.tier);
     container.innerHTML = `
       <div class="panel">
         <div class="panel-title">
-          <span>Formas de Fera Disponíveis (até ${st.tier}º Patamar)</span>
+          <span>Formas de Fera (até ${st.tier}º Patamar)</span>
           ${char.activeBeastform ? `<button class="btn btn-danger btn-xs" id="btn-revert-form">Reverter Forma</button>` : `<span class="small muted">Marque 1 PF para se transformar</span>`}
         </div>
         <div class="select-grid">
-          ${forms
-            .map(
-              (f) => `
+          ${forms.map((f) => `
             <div class="choice-card ${char.activeBeastform === f.name ? "selected" : ""}" data-bf="${esc(f.name)}">
               <h4>${esc(f.name)} <span class="badge badge-gold">P${f.tier}</span></h4>
               <p><strong>${esc(f.attr)}</strong> · Evasão ${esc(f.evasion)}</p>
               <p>${esc(f.attack)}</p>
               <p class="muted" style="margin-top:4px">${esc(f.notes)}</p>
-            </div>`
-            )
-            .join("")}
+            </div>`).join("")}
         </div>
-      </div>
-    `;
-
-    if ($("btn-revert-form")) {
-      $("btn-revert-form").addEventListener("click", () => {
-        char.activeBeastform = "";
-        saveCharacter(char, true);
-        toast("Você retornou à sua forma normal.");
-        renderSheet();
-      });
-    }
-    container.querySelectorAll("[data-bf]").forEach((el) => {
-      el.addEventListener("click", () => {
-        char.activeBeastform = el.dataset.bf;
-        char.stressMarked = Math.min(st.maxStress, (char.stressMarked || 0) + 1);
-        saveCharacter(char, true);
-        toast(`Transformado em ${el.dataset.bf} (+1 PF)!`);
-        renderSheet();
-      });
-    });
+      </div>`;
+    if ($("btn-revert-form")) $("btn-revert-form").addEventListener("click", () => { char.activeBeastform = ""; saveCharacter(char, true); renderSheet(); });
+    container.querySelectorAll("[data-bf]").forEach((el) => el.addEventListener("click", () => {
+      char.activeBeastform = el.dataset.bf;
+      char.stressMarked = Math.min(st.maxStress, (char.stressMarked || 0) + 1);
+      saveCharacter(char, true);
+      toast(`Forma de Fera: ${el.dataset.bf} (+1 PF)!`);
+      renderSheet();
+    }));
   }
 
-  // --- ABA CONDICIONAL: COMPANHEIRO ANIMAL (PATRULHEIRO TREINADOR) ---
   function renderTabCompanheiro(container, char) {
     const cp = char.companion || { name: "Companheiro", species: "Lobo", evasion: 10, stressMarked: 0, maxStress: 3, damageDie: "d6", range: "Corpo a corpo", exp1: { name: "Rastrear", value: 2 }, exp2: { name: "Intimidar", value: 2 }, notes: "" };
     char.companion = cp;
-
     container.innerHTML = `
       <div class="panel">
         <div class="panel-title"><span>Companheiro Animal</span></div>
         <div class="form-grid-3">
           <div><label class="field-label">Nome</label><input type="text" id="cp-name" value="${esc(cp.name)}"></div>
-          <div><label class="field-label">Espécie / Aparência</label><input type="text" id="cp-species" value="${esc(cp.species)}"></div>
+          <div><label class="field-label">Espécie</label><input type="text" id="cp-species" value="${esc(cp.species)}"></div>
           <div><label class="field-label">Evasão</label><input type="number" id="cp-ev" value="${cp.evasion}"></div>
         </div>
         <div class="form-grid-3" style="margin-top:12px">
-          <div>
-            <label class="field-label">Dado de Dano</label>
-            <select id="cp-die">${["d6", "d8", "d10", "d12"].map((d) => `<option value="${d}" ${cp.damageDie === d ? "selected" : ""}>${d}</option>`).join("")}</select>
-          </div>
-          <div><label class="field-label">Experiência 1 (+${cp.exp1.value})</label><input type="text" id="cp-e1" value="${esc(cp.exp1.name)}"></div>
-          <div><label class="field-label">Experiência 2 (+${cp.exp2.value})</label><input type="text" id="cp-e2" value="${esc(cp.exp2.name)}"></div>
+          <div><label class="field-label">Dado de Dano</label><select id="cp-die">${["d6", "d8", "d10", "d12"].map((d) => `<option value="${d}" ${cp.damageDie === d ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+          <div><label class="field-label">Exp. 1 (+${cp.exp1.value})</label><input type="text" id="cp-e1" value="${esc(cp.exp1.name)}"></div>
+          <div><label class="field-label">Exp. 2 (+${cp.exp2.value})</label><input type="text" id="cp-e2" value="${esc(cp.exp2.name)}"></div>
         </div>
         <div style="margin-top:12px">
           <label class="field-label">PF do Companheiro (${cp.stressMarked}/${cp.maxStress})</label>
-          <div class="tracker-pips">
-            ${Array.from({ length: cp.maxStress }, (_, i) => `<button class="pip ${i < cp.stressMarked ? "filled-stress" : ""}" data-cp-pip="${i}">${i < cp.stressMarked ? "●" : ""}</button>`).join("")}
-          </div>
+          <div class="tracker-pips">${Array.from({ length: cp.maxStress }, (_, i) => `<button class="pip ${i < cp.stressMarked ? "filled-stress" : ""}" data-cp-pip="${i}">${i < cp.stressMarked ? "●" : ""}</button>`).join("")}</div>
         </div>
-        <div style="margin-top:12px">
-          <label class="field-label">Anotações & Aprimoramentos do Companheiro</label>
-          <textarea id="cp-notes" rows="3">${esc(cp.notes || "")}</textarea>
-        </div>
-      </div>
-    `;
-
+        <div style="margin-top:12px"><label class="field-label">Anotações</label><textarea id="cp-notes" rows="3">${esc(cp.notes || "")}</textarea></div>
+      </div>`;
     $("cp-name").addEventListener("input", (e) => { cp.name = e.target.value; saveCharacter(char, true); });
     $("cp-species").addEventListener("input", (e) => { cp.species = e.target.value; saveCharacter(char, true); });
     $("cp-ev").addEventListener("change", (e) => { cp.evasion = Number(e.target.value) || 10; saveCharacter(char, true); });
@@ -1837,18 +1926,282 @@
     $("cp-e1").addEventListener("input", (e) => { cp.exp1.name = e.target.value; saveCharacter(char, true); });
     $("cp-e2").addEventListener("input", (e) => { cp.exp2.name = e.target.value; saveCharacter(char, true); });
     $("cp-notes").addEventListener("input", (e) => { cp.notes = e.target.value; saveCharacter(char, true); });
-    container.querySelectorAll("[data-cp-pip]").forEach((b) => {
-      b.addEventListener("click", () => {
-        const i = Number(b.dataset.cpPip);
-        cp.stressMarked = i + 1 === cp.stressMarked ? i : i + 1;
-        saveCharacter(char, true);
-        renderSheet();
-      });
-    });
+    container.querySelectorAll("[data-cp-pip]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.cpPip);
+      cp.stressMarked = i + 1 === cp.stressMarked ? i : i + 1;
+      saveCharacter(char, true);
+      renderSheet();
+    }));
   }
 
   // =========================================================================
-  // ROLADOR DE DADOS DE DUALIDADE (2d12) & DANO
+  // VIEW 4: MODO MESA / MESTRE (TEMPO REAL FIREBASE + MODO LOCAL OFFLINE)
+  // =========================================================================
+  function unsubscribeActiveCampaign() {
+    if (state.campaignUnsub) {
+      state.campaignUnsub();
+      state.campaignUnsub = null;
+    }
+  }
+
+  function connectCampaignRealtime(code) {
+    unsubscribeActiveCampaign();
+    if (!code || !FB || !FB.getUser() || !navigator.onLine) return;
+    state.campaignCode = code.trim().toUpperCase();
+    saveCampaignLocalState();
+
+    state.campaignUnsub = FB.subscribeCampaign(
+      state.campaignCode,
+      (campData) => {
+        state.campaignData = campData;
+        if (state.view === "campaign") renderCampaignView();
+      },
+      (members) => {
+        state.campaignMembers = members;
+        if (state.view === "campaign") renderCampaignView();
+      }
+    );
+  }
+
+  function renderCampaignView() {
+    const box = $("campaign-content");
+    const user = FB ? FB.getUser() : null;
+    const isOnlineCamp = !!(user && navigator.onLine && state.campaignCode && state.campaignData);
+    const activeData = isOnlineCamp ? state.campaignData : state.localGm;
+    const isGm = !isOnlineCamp || (user && state.campaignData && state.campaignData.gmUid === user.uid);
+    const fearCount = Number(activeData.fearPool || 0);
+    const countdowns = activeData.countdowns || [];
+
+    box.innerHTML = `
+      <div class="campaign-hero">
+        <div>
+          <h1>${isOnlineCamp ? `⚔ ${esc(state.campaignData.name)}` : "⚔ Mesa & Escudo do Mestre"}</h1>
+          <p class="small muted">${
+            isOnlineCamp
+              ? `Mestre: ${esc(state.campaignData.gmName)} · Sincronização ao vivo ativa`
+              : "Use a Pilha de Medo e Contagens Dinâmicas offline agora mesmo, ou crie/entre em uma Mesa Online com o Google."
+          }</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${
+            isOnlineCamp
+              ? `<button class="campaign-code-pill" id="btn-copy-code" title="Clique para copiar o código">${esc(state.campaignCode)} ❐</button>
+                 <button class="btn btn-danger btn-sm" id="btn-leave-camp">Sair da Mesa</button>`
+              : `<button class="btn btn-primary btn-sm" id="btn-create-camp">✦ Criar Mesa Online</button>
+                 <button class="btn btn-gold-outline btn-sm" id="btn-join-camp">🔗 Entrar por Código</button>`
+          }
+        </div>
+      </div>
+
+      ${
+        isOnlineCamp
+          ? `<div class="panel">
+              <div class="panel-title"><span>Vincular Personagem à Mesa</span></div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <select id="camp-link-char" style="max-width:340px">
+                  <option value="">— Apenas assistir / Modo Mestre —</option>
+                  ${state.characters.map((c) => `<option value="${c.id}" ${c.id === state.campaignLinkedCharId ? "selected" : ""}>${esc(c.name)} (Nv. ${c.level || 1})</option>`).join("")}
+                </select>
+                <span class="small muted">Ao vincular, alterações de PV, PF, Esperança, Condições e Rolagens aparecem ao vivo para o grupo!</span>
+              </div>
+            </div>`
+          : ""
+      }
+
+      <div class="sheet-grid-main">
+        <!-- Pilha de Pontos de Medo do Mestre -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Pilha de Pontos de Medo (${fearCount} / 12)</span>
+            ${isGm ? `<div style="display:flex;gap:6px"><button class="btn btn-ghost btn-xs" id="btn-fear-dec">–1</button><button class="btn btn-gold-outline btn-xs" id="btn-fear-inc">+1 Medo</button></div>` : `<span class="badge badge-fear">Controlado pelo Mestre</span>`}
+          </div>
+          <div class="fear-pool-row">
+            ${Array.from({ length: 12 }, (_, i) => `<button class="fear-pip ${i < fearCount ? "filled" : ""}" data-fear-pip="${i}" ${isGm ? "" : "disabled"} title="${i + 1} Medo">${i < fearCount ? "✦" : ""}</button>`).join("")}
+          </div>
+        </div>
+
+        <!-- Contagens Dinâmicas (Clocks) -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Contagens Dinâmicas (${countdowns.length})</span>
+            ${isGm ? `<button class="btn btn-primary btn-xs" id="btn-add-clock">+ Nova Contagem</button>` : ""}
+          </div>
+          ${countdowns.length ? countdowns.map((cl, i) => `
+            <div class="countdown-card">
+              <div>
+                <strong>${esc(cl.name)}</strong> <span class="badge badge-gold">${cl.current} / ${cl.max}</span>
+                <div class="countdown-pips">
+                  ${Array.from({ length: cl.max }, (_, k) => `<button class="clock-pip ${k < cl.current ? "filled" : ""}" data-clock-idx="${i}" data-clock-pip="${k}" ${isGm ? "" : "disabled"}></button>`).join("")}
+                </div>
+              </div>
+              ${isGm ? `<button class="btn btn-danger btn-xs" data-del-clock="${i}">✕</button>` : ""}
+            </div>`).join("") : `<p class="small muted">Nenhuma contagem ativa (ex: "Ritual dos Cultistas 0/6", "Reforços Chegando 0/4").</p>`}
+        </div>
+      </div>
+
+      ${
+        isOnlineCamp
+          ? `<div class="panel">
+              <div class="panel-title"><span>Grupo na Mesa em Tempo Real (${state.campaignMembers.length})</span></div>
+              ${
+                state.campaignMembers.length
+                  ? `<div class="party-grid">
+                      ${state.campaignMembers.map((m) => `
+                        <div class="party-card">
+                          <div class="char-card-id-wrap" style="margin-bottom:10px">
+                            <div class="char-monogram" style="--card-accent:${m.dom1 || "#e5b84b"};--card-accent-2:${m.dom2 || "#5ce1e6"}">${m.avatar ? `<img src="${m.avatar}" alt="">` : esc((m.name || "?").charAt(0).toUpperCase())}</div>
+                            <div>
+                              <strong>${esc(m.name)}</strong> <span class="badge badge-gold">Nv. ${m.level}</span>
+                              <div class="small muted">${esc(m.className)} · ${esc(m.playerName)}</div>
+                            </div>
+                          </div>
+                          <div class="char-card-stats" style="margin-bottom:8px">
+                            <div><span>Evasão</span><strong>${m.evasion}</strong></div>
+                            <div><span>PV</span><strong>${m.maxHp - (m.hpMarked || 0)}/${m.maxHp}</strong></div>
+                            <div><span>PF</span><strong>${m.stressMarked || 0}/${m.maxStress}</strong></div>
+                            <div><span>Esp.</span><strong>${m.hope ?? 0}/${m.maxHope}</strong></div>
+                          </div>
+                          ${(m.conditions || []).length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${m.conditions.map((cd) => `<span class="badge badge-fear">${esc(cd)}</span>`).join("")}</div>` : ""}
+                          ${m.lastRoll ? `<div class="log-entry" style="margin:0">🎲 ${esc(m.lastRoll)}</div>` : ""}
+                        </div>`).join("")}
+                    </div>`
+                  : `<p class="small muted">Nenhum jogador vinculou personagem ainda. Compartilhe o código <strong>${esc(state.campaignCode)}</strong> com a mesa!</p>`
+              }
+            </div>`
+          : ""
+      }`;
+
+    // Bindings de Mesa
+    const saveGmPatch = (newFear, newClocks) => {
+      if (isOnlineCamp) {
+        FB.updateCampaignState(state.campaignCode, { fearPool: newFear, countdowns: newClocks });
+      } else {
+        state.localGm = { fearPool: newFear, countdowns: newClocks };
+        saveCampaignLocalState();
+        renderCampaignView();
+      }
+    };
+
+    if ($("btn-copy-code")) {
+      $("btn-copy-code").addEventListener("click", () => {
+        navigator.clipboard?.writeText(state.campaignCode);
+        toast(`Código ${state.campaignCode} copiado!`);
+      });
+    }
+    if ($("btn-leave-camp")) {
+      $("btn-leave-camp").addEventListener("click", async () => {
+        await FB.removeMemberFromCampaign(state.campaignCode);
+        unsubscribeActiveCampaign();
+        state.campaignCode = "";
+        state.campaignData = null;
+        state.campaignMembers = [];
+        state.campaignLinkedCharId = "";
+        saveCampaignLocalState();
+        renderCampaignView();
+        toast("Você saiu da mesa online.");
+      });
+    }
+    if ($("btn-create-camp")) {
+      $("btn-create-camp").addEventListener("click", () => {
+        if (!FB || !FB.getUser() || !navigator.onLine) {
+          toast("Entre com o Google (no topo) e esteja online para criar uma mesa.");
+          return;
+        }
+        openModal(
+          "Criar Mesa Compartilhada",
+          `<label class="field-label">Nome da Campanha</label><input type="text" id="new-camp-name" placeholder="Ex: Crônicas da Terra do Viço">`,
+          `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+           <button class="btn btn-primary" id="btn-confirm-camp">✦ Criar Mesa</button>`
+        );
+        $("btn-confirm-camp").addEventListener("click", async () => {
+          try {
+            const doc = await FB.createCampaign($("new-camp-name").value);
+            closeModal();
+            connectCampaignRealtime(doc.code);
+            toast(`Mesa criada! Código: ${doc.code}`);
+          } catch (err) { toast(err.message); }
+        });
+      });
+    }
+    if ($("btn-join-camp")) {
+      $("btn-join-camp").addEventListener("click", () => {
+        if (!FB || !FB.getUser() || !navigator.onLine) {
+          toast("Entre com o Google e esteja online para entrar em uma mesa.");
+          return;
+        }
+        openModal(
+          "Entrar em Mesa por Código",
+          `<label class="field-label">Código da Mesa (ex: DH-482K)</label><input type="text" id="join-camp-code" placeholder="DH-XXXX" style="text-transform:uppercase">`,
+          `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+           <button class="btn btn-primary" id="btn-confirm-join">Entrar</button>`
+        );
+        $("btn-confirm-join").addEventListener("click", async () => {
+          try {
+            const code = $("join-camp-code").value.trim().toUpperCase();
+            await FB.getCampaign(code);
+            closeModal();
+            connectCampaignRealtime(code);
+            toast(`Conectado à mesa ${code}!`);
+          } catch (err) { toast(err.message); }
+        });
+      });
+    }
+    if ($("camp-link-char")) {
+      $("camp-link-char").addEventListener("change", (e) => {
+        state.campaignLinkedCharId = e.target.value;
+        saveCampaignLocalState();
+        const ch = state.characters.find((x) => x.id === state.campaignLinkedCharId);
+        if (ch) {
+          pushCharToCampaign(ch);
+          toast(`${ch.name} vinculado à mesa!`);
+        } else {
+          FB.removeMemberFromCampaign(state.campaignCode);
+        }
+      });
+    }
+
+    if (isGm) {
+      if ($("btn-fear-dec")) $("btn-fear-dec").addEventListener("click", () => saveGmPatch(Math.max(0, fearCount - 1), countdowns));
+      if ($("btn-fear-inc")) $("btn-fear-inc").addEventListener("click", () => saveGmPatch(Math.min(12, fearCount + 1), countdowns));
+      box.querySelectorAll("[data-fear-pip]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.fearPip);
+        saveGmPatch(i + 1 === fearCount ? i : i + 1, countdowns);
+      }));
+      if ($("btn-add-clock")) {
+        $("btn-add-clock").addEventListener("click", () => {
+          openModal(
+            "Nova Contagem Dinâmica",
+            `<div class="form-grid-2">
+              <div><label class="field-label">Nome</label><input type="text" id="cl-name" placeholder="Ex: Ritual Sombrio"></div>
+              <div><label class="field-label">Segmentos (2–12)</label><input type="number" id="cl-max" value="6" min="2" max="12"></div>
+            </div>`,
+            `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+             <button class="btn btn-primary" id="cl-save">Criar</button>`
+          );
+          $("cl-save").addEventListener("click", () => {
+            const name = $("cl-name").value.trim();
+            const max = Math.max(2, Math.min(12, Number($("cl-max").value || 6)));
+            if (!name) return;
+            const next = [...countdowns, { id: uid(), name, current: 0, max }];
+            closeModal();
+            saveGmPatch(fearCount, next);
+          });
+        });
+      }
+      box.querySelectorAll("[data-clock-pip]").forEach((b) => b.addEventListener("click", () => {
+        const ci = Number(b.dataset.clockIdx), pi = Number(b.dataset.clockPip);
+        const next = countdowns.map((c, idx) => idx === ci ? { ...c, current: pi + 1 === c.current ? pi : pi + 1 } : c);
+        saveGmPatch(fearCount, next);
+      }));
+      box.querySelectorAll("[data-del-clock]").forEach((b) => b.addEventListener("click", () => {
+        const ci = Number(b.dataset.delClock);
+        saveGmPatch(fearCount, countdowns.filter((_, idx) => idx !== ci));
+      }));
+    }
+  }
+
+  // =========================================================================
+  // ROLADOR DE DADOS DE DUALIDADE (2d12) + PADRÕES ESTRANHOS + DANO
   // =========================================================================
   function openDiceDrawer() {
     state.diceOpen = true;
@@ -1865,41 +2218,20 @@
   function renderDiceControls() {
     const char = getActiveChar();
     if (!char) return;
-    const ctrl = $("dice-controls");
     const exps = char.experiences || [];
-
-    ctrl.innerHTML = `
+    $("dice-controls").innerHTML = `
       <div class="form-grid-2" style="gap:8px;margin-bottom:8px">
         <div>
           <label class="field-label">Atributo</label>
-          <select id="dice-attr">
-            ${DATA.attributes.map((a) => `<option value="${a.key}" ${a.key === state.diceSelectedAttr ? "selected" : ""}>${esc(a.label)} (${fmtMod(char.attrs[a.key])})</option>`).join("")}
-          </select>
+          <select id="dice-attr">${DATA.attributes.map((a) => `<option value="${a.key}" ${a.key === state.diceSelectedAttr ? "selected" : ""}>${esc(a.label)} (${fmtMod(char.attrs[a.key])})</option>`).join("")}</select>
         </div>
-        <div>
-          <label class="field-label">Mod. Extra</label>
-          <input type="number" id="dice-extra" value="0">
-        </div>
+        <div><label class="field-label">Mod. Extra</label><input type="number" id="dice-extra" value="0"></div>
       </div>
-
       <div style="display:flex;gap:6px;margin-bottom:8px">
-        <select id="dice-adv" aria-label="Vantagem ou Desvantagem">
-          <option value="0">Normal</option>
-          <option value="1">Vantagem (+1d6)</option>
-          <option value="-1">Desvantagem (–1d6)</option>
-        </select>
-        ${
-          exps.length
-            ? `<select id="dice-exp" aria-label="Usar Experiência">
-                <option value="-1">Sem Experiência</option>
-                ${exps.map((e, i) => `<option value="${i}">${esc(e.name)} (${fmtMod(e.value)} · 1 Esp.)</option>`).join("")}
-              </select>`
-            : ""
-        }
+        <select id="dice-adv"><option value="0">Normal</option><option value="1">Vantagem (+1d6)</option><option value="-1">Desvantagem (–1d6)</option></select>
+        ${exps.length ? `<select id="dice-exp"><option value="-1">Sem Experiência</option>${exps.map((e, i) => `<option value="${i}">${esc(e.name)} (${fmtMod(e.value)} · 1 Esp.)</option>`).join("")}</select>` : ""}
       </div>
-
-      <button id="btn-roll-duality" class="btn btn-primary" style="width:100%">✦ Rolar Dados de Dualidade (2d12)</button>
-    `;
+      <button id="btn-roll-duality" class="btn btn-primary" style="width:100%">✦ Rolar Dados de Dualidade (2d12)</button>`;
 
     $("dice-attr").addEventListener("change", (e) => (state.diceSelectedAttr = e.target.value));
     $("btn-roll-duality").addEventListener("click", executeDualityRoll);
@@ -1917,13 +2249,9 @@
     const advMode = Number($("dice-adv").value || 0);
     const expIdx = $("dice-exp") ? Number($("dice-exp").value) : -1;
 
-    let expBonus = 0;
-    let expLabel = "";
+    let expBonus = 0, expLabel = "";
     if (expIdx >= 0 && char.experiences[expIdx]) {
-      if ((char.hope ?? 0) < 1) {
-        toast("Você precisa de pelo menos 1 Esperança para usar uma Experiência!");
-        return;
-      }
+      if ((char.hope ?? 0) < 1) { toast("Você precisa de 1 Esperança para usar Experiência."); return; }
       char.hope -= 1;
       expBonus = Number(char.experiences[expIdx].value || 2);
       expLabel = ` + ${char.experiences[expIdx].name} (${fmtMod(expBonus)})`;
@@ -1934,23 +2262,30 @@
     const advDie = advMode !== 0 ? rollDie(6) * advMode : 0;
     const total = hopeDie + fearDie + attrVal + extra + expBonus + advDie;
 
-    let outcome = "";
-    let bannerCls = "";
+    let outcome = "", bannerCls = "";
     if (hopeDie === fearDie) {
       outcome = "SUCESSO CRÍTICO!";
       bannerCls = "res-crit";
       char.hope = Math.min(st.maxHope, (char.hope ?? 0) + 1);
       char.stressMarked = Math.max(0, (char.stressMarked || 0) - 1);
     } else if (hopeDie > fearDie) {
-      outcome = "Com Esperança (+1 Esperança)";
+      outcome = "Com Esperança (+1 Esp.)";
       bannerCls = "res-hope";
       char.hope = Math.min(st.maxHope, (char.hope ?? 0) + 1);
     } else {
-      outcome = "Com Medo (Mestre ganha 1 Medo)";
+      outcome = "Com Medo";
       bannerCls = "res-fear";
     }
 
+    // Gatilho automático de Padrões Estranhos (Mago)
+    const isWizard = char.classId === "mago" || char.multiclassId === "mago";
+    const patternNum = Number(char.strangePattern || 7);
+    const patternTriggered = isWizard && (hopeDie === patternNum || fearDie === patternNum);
+
     saveCharacter(char, true);
+    if (state.campaignCode && state.campaignLinkedCharId === char.id) {
+      pushCharToCampaign(char, `${attrMeta.short} ${total} (${outcome} · Esp ${hopeDie}/Medo ${fearDie})`);
+    }
     renderSheet();
 
     const banner = $("dice-result-banner");
@@ -1965,7 +2300,28 @@
         ${advDie !== 0 ? `<span class="badge">${advDie > 0 ? "Vant." : "Desv."}: ${fmtMod(advDie)}</span>` : ""}
         <span class="badge">Mod: ${fmtMod(attrVal + extra + expBonus)}</span>
       </div>
-    `;
+      ${
+        patternTriggered
+          ? `<div style="margin-top:10px;padding:8px;border-radius:8px;background:rgba(251,191,36,0.18);border:1px solid var(--gold)">
+              <div class="small" style="font-weight:700;color:var(--gold-bright)">✦ Padrão Estranho (${patternNum}) ativado!</div>
+              <div style="display:flex;gap:6px;justify-content:center;margin-top:6px">
+                <button class="btn btn-hope btn-xs" id="btn-sp-hope">+1 Esperança</button>
+                <button class="btn btn-gold-outline btn-xs" id="btn-sp-pf">–1 PF</button>
+              </div>
+            </div>`
+          : ""
+      }`;
+
+    if (patternTriggered) {
+      $("btn-sp-hope").addEventListener("click", () => {
+        char.hope = Math.min(st.maxHope, (char.hope ?? 0) + 1);
+        saveCharacter(char, true); renderSheet(); toast("Padrão Estranho: +1 Esperança!");
+      });
+      $("btn-sp-pf").addEventListener("click", () => {
+        char.stressMarked = Math.max(0, (char.stressMarked || 0) - 1);
+        saveCharacter(char, true); renderSheet(); toast("Padrão Estranho: –1 PF!");
+      });
+    }
 
     state.rollLog.unshift({
       time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
@@ -1982,10 +2338,14 @@
     const prof = Number(char.proficiency || 1);
     const rolls = Array.from({ length: prof }, () => rollDie(sides));
     let bonus = flat;
-    let notes = [];
-    if (char.classId === "guerreiro" && dmgType.includes("fís")) {
+    const notes = [];
+    if ((char.classId === "guerreiro" || char.multiclassId === "guerreiro") && dmgType.includes("fís")) {
       bonus += st.level;
       notes.push(`+${st.level} Guerreiro`);
+    }
+    if (char.unstoppableActive) {
+      bonus += Number(char.unstoppableDie || 1);
+      notes.push(`+${char.unstoppableDie || 1} Determinação`);
     }
     const total = rolls.reduce((a, b) => a + b, 0) + bonus;
 
@@ -1995,8 +2355,11 @@
     banner.innerHTML = `
       <div class="small"><strong>Dano: ${esc(name)}</strong> (${prof}d${sides}${flat ? "+" + flat : ""} ${esc(dmgType)})</div>
       <div class="dice-total-big">${total}</div>
-      <div class="small">Dados: [${rolls.join(", ")}] ${bonus ? `+ ${bonus}` : ""} ${notes.length ? `(${notes.join(", ")})` : ""}</div>
-    `;
+      <div class="small">Dados: [${rolls.join(", ")}] ${bonus ? `+ ${bonus}` : ""} ${notes.length ? `(${notes.join(", ")})` : ""}</div>`;
+
+    if (state.campaignCode && state.campaignLinkedCharId === char.id) {
+      pushCharToCampaign(char, `Dano ${name}: ${total} ${dmgType}`);
+    }
     state.rollLog.unshift({
       time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
       text: `Dano ${esc(name)}: <strong>${total} ${esc(dmgType)}</strong> [${rolls.join("+")}${bonus ? "+" + bonus : ""}]`
@@ -2011,13 +2374,11 @@
       log.innerHTML = `<p class="small muted" style="text-align:center;margin:10px 0">Clique em um Atributo ou em Rolar para ver o histórico.</p>`;
       return;
     }
-    log.innerHTML = state.rollLog
-      .map((l) => `<div class="log-entry"><span class="muted">${l.time}</span> · ${l.text}</div>`)
-      .join("");
+    log.innerHTML = state.rollLog.map((l) => `<div class="log-entry"><span class="muted">${l.time}</span> · ${l.text}</div>`).join("");
   }
 
   // =========================================================================
-  // MODAIS INTERATIVOS (DANO, REPOUSO, SUBIR DE NÍVEL, GRIMÓRIO, MORTE)
+  // MODAIS (DANO, REPOUSO, SUBIR DE NÍVEL COM MULTICLASSE, GRIMÓRIO, MORTE)
   // =========================================================================
   function openModal(title, bodyHtml, footerHtml = "") {
     $("modal-title").textContent = title;
@@ -2025,26 +2386,17 @@
     $("modal-footer").innerHTML = footerHtml;
     $("modal-backdrop").classList.remove("hidden");
   }
-
-  function closeModal() {
-    $("modal-backdrop").classList.add("hidden");
-  }
+  function closeModal() { $("modal-backdrop").classList.add("hidden"); }
   window.__closeModal = closeModal;
 
   function openDamageModal() {
-    const char = getActiveChar();
-    const st = computeStats(char);
+    const char = getActiveChar(), st = computeStats(char);
     const availArmor = st.maxArmor - (char.armorMarked || 0);
-
     openModal(
       "Aplicar Dano",
-      `
-      <p class="small muted">Limiares atuais: <strong>Menor &lt; ${st.majorThreshold}</strong> (1 PV) · <strong>Maior ${st.majorThreshold}–${st.severeThreshold - 1}</strong> (2 PV) · <strong>Grave ≥ ${st.severeThreshold}</strong> (3 PV).</p>
+      `<p class="small muted">Limiares: <strong>Menor &lt; ${st.majorThreshold}</strong> (1 PV) · <strong>Maior ${st.majorThreshold}–${st.severeThreshold - 1}</strong> (2 PV) · <strong>Grave ≥ ${st.severeThreshold}</strong> (3 PV).</p>
       <div class="form-grid-2">
-        <div>
-          <label class="field-label">Dano Recebido</label>
-          <input type="number" id="dmg-in" min="1" value="${st.majorThreshold}">
-        </div>
+        <div><label class="field-label">Dano Recebido</label><input type="number" id="dmg-in" min="1" value="${st.majorThreshold}"></div>
         <div style="display:flex;align-items:flex-end">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.88rem">
             <input type="checkbox" id="dmg-use-armor" ${availArmor <= 0 ? "disabled" : ""}>
@@ -2052,8 +2404,7 @@
           </label>
         </div>
       </div>
-      <div id="dmg-preview" class="preview-box"></div>
-      `,
+      <div id="dmg-preview" class="preview-box"></div>`,
       `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
        <button class="btn btn-danger" id="btn-apply-dmg">Marcar PV</button>`
     );
@@ -2078,56 +2429,36 @@
       saveCharacter(char, true);
       closeModal();
       renderSheet();
-      toast(`Dano aplicado: +${hpLoss} PV marcados${usePa ? " e 1 PA usado" : ""}.`);
+      toast(`Dano aplicado: +${hpLoss} PV${usePa ? " e 1 PA" : ""}.`);
     });
   }
 
   function openRestModal() {
-    const char = getActiveChar();
-    const st = computeStats(char);
+    const char = getActiveChar(), st = computeStats(char);
     const maxMoves = st.ancF2.name === "Transe Celestial" ? 3 : 2;
-
     openModal(
       "Repouso (Descanso Curto ou Longo)",
-      `
-      <div style="display:flex;gap:8px;margin-bottom:14px">
+      `<div style="display:flex;gap:8px;margin-bottom:14px">
         <button class="btn btn-gold-outline btn-sm" id="rest-tab-curto">☀ Descanso Curto</button>
         <button class="btn btn-secondary btn-sm" id="rest-tab-longo">🌙 Descanso Longo</button>
       </div>
-      <p class="small muted">Escolha até <strong>${maxMoves} movimentos de repouso</strong>${maxMoves === 3 ? " (+1 pelo Transe Celestial de Elfo)" : ""}:</p>
-      <div id="rest-moves-list"></div>
-      `,
+      <p class="small muted">Escolha até <strong>${maxMoves} movimentos</strong>:</p>
+      <div id="rest-moves-list"></div>`,
       `<button class="btn btn-secondary" onclick="window.__closeModal()">Fechar</button>
        <button class="btn btn-primary" id="btn-apply-rest">Executar Repouso</button>`
     );
 
     let mode = "curto";
     const renderMoves = () => {
-      const moves = DATA.restMoves[mode];
-      $("rest-moves-list").innerHTML = moves
-        .map(
-          (m, i) => `
+      $("rest-moves-list").innerHTML = DATA.restMoves[mode].map((m, i) => `
         <label class="exp-item" style="cursor:pointer">
           <span><strong>${esc(m.name)}</strong><br><small class="muted">${esc(m.desc)}</small></span>
           <input type="checkbox" class="rest-chk" value="${i}">
-        </label>`
-        )
-        .join("");
+        </label>`).join("");
     };
     renderMoves();
-
-    $("rest-tab-curto").addEventListener("click", () => {
-      mode = "curto";
-      $("rest-tab-curto").className = "btn btn-gold-outline btn-sm";
-      $("rest-tab-longo").className = "btn btn-secondary btn-sm";
-      renderMoves();
-    });
-    $("rest-tab-longo").addEventListener("click", () => {
-      mode = "longo";
-      $("rest-tab-longo").className = "btn btn-gold-outline btn-sm";
-      $("rest-tab-curto").className = "btn btn-secondary btn-sm";
-      renderMoves();
-    });
+    $("rest-tab-curto").addEventListener("click", () => { mode = "curto"; $("rest-tab-curto").className = "btn btn-gold-outline btn-sm"; $("rest-tab-longo").className = "btn btn-secondary btn-sm"; renderMoves(); });
+    $("rest-tab-longo").addEventListener("click", () => { mode = "longo"; $("rest-tab-longo").className = "btn btn-gold-outline btn-sm"; $("rest-tab-curto").className = "btn btn-secondary btn-sm"; renderMoves(); });
 
     $("btn-apply-rest").addEventListener("click", () => {
       const checked = Array.from(document.querySelectorAll(".rest-chk:checked")).map((c) => Number(c.value));
@@ -2139,31 +2470,36 @@
           if (idx === 0) { char.hpMarked = Math.max(0, (char.hpMarked || 0) - heal); log.push(`–${heal} PV`); }
           if (idx === 1) { char.stressMarked = Math.max(0, (char.stressMarked || 0) - heal); log.push(`–${heal} PF`); }
           if (idx === 2) { char.armorMarked = Math.max(0, (char.armorMarked || 0) - heal); log.push(`–${heal} PA`); }
-          if (idx === 3) { char.hope = Math.min(st.maxHope, (char.hope ?? 0) + 1); log.push("+1 Esperança"); }
+          if (idx === 3) { char.hope = Math.min(st.maxHope, (char.hope ?? 0) + 1); log.push("+1 Esp."); }
         } else {
           if (idx === 0) { char.hpMarked = 0; log.push("PV restaurados"); }
           if (idx === 1) { char.stressMarked = 0; log.push("PF restaurados"); }
           if (idx === 2) { char.armorMarked = 0; log.push("PA restaurados"); }
-          if (idx === 3) { char.hope = Math.min(st.maxHope, (char.hope ?? 0) + 1); log.push("+1 Esperança"); }
+          if (idx === 3) { char.hope = Math.min(st.maxHope, (char.hope ?? 0) + 1); log.push("+1 Esp."); }
           if (idx === 4) { log.push("Projeto avançado"); }
         }
       });
       if (char.communityId === "maritima") char.tideTokens = 0;
+      char.unstoppableActive = false;
       saveCharacter(char, true);
       closeModal();
       renderSheet();
-      toast(`Repouso ${mode} concluído: ${log.join(", ")}!`);
+      toast(`Repouso ${mode}: ${log.join(", ")}!`);
     });
   }
 
   function openLevelUpModal() {
-    const char = getActiveChar();
-    const st = computeStats(char);
+    const char = getActiveChar(), st = computeStats(char);
     if (st.level >= 10) return;
 
     const nextLevel = st.level + 1;
     const nextTier = getTier(nextLevel);
     const isMilestone = [2, 5, 8].includes(nextLevel);
+    const clearsMarked = [5, 8].includes(nextLevel);
+    const marked = clearsMarked ? [] : (char.markedAttrs || []);
+    const unmarkedAttrs = DATA.attributes.filter((a) => !marked.includes(a.key));
+    const canMulticlass = nextLevel >= 5 && !char.multiclassId;
+    const otherClasses = DATA.classes.filter((c) => c.id !== char.classId);
 
     openModal(
       `Subir para o Nível ${nextLevel} (${nextTier}º Patamar)`,
@@ -2172,73 +2508,106 @@
         isMilestone
           ? `<div class="preview-box" style="margin-top:0;margin-bottom:14px">
               <h4>✦ Conquista de Patamar (${nextTier}º Patamar)</h4>
-              <p class="small">Automático ao confirmar: <strong>+1 Proficiência</strong> (vai para ${(char.proficiency || 1) + 1}), <strong>+1 nova Experiência (+2)</strong> e todos os limiares de dano sobem +1 pelo nível.</p>
+              <p class="small">Automático: <strong>+1 Proficiência</strong> (vai para ${(char.proficiency || 1) + 1}), <strong>+1 Experiência (+2)</strong>${clearsMarked ? " e <strong>marcações de atributos zeradas</strong>" : ""}.</p>
               <input type="text" id="lvl-new-exp" placeholder="Nome da nova Experiência (+2)" style="margin-top:6px">
             </div>`
-          : `<p class="small muted">Seus Limiares de Dano sobem automaticamente em +1 pelo novo nível.</p>`
+          : `<p class="small muted">Limiares de dano sobem +1 automaticamente. Atributos já marcados neste patamar: <strong>${marked.length ? marked.join(", ") : "nenhum"}</strong>.</p>`
       }
-      <label class="field-label">Escolha até 2 Avanços:</label>
+      <label class="field-label">Escolha até 2 pontos de Avanço:</label>
       <div id="lvl-adv-list">
-        <label class="exp-item"><input type="checkbox" class="lvl-chk" value="hp"> <span>+1 Espaço de Ponto de Vida permanente</span></label>
-        <label class="exp-item"><input type="checkbox" class="lvl-chk" value="stress"> <span>+1 Espaço de Ponto de Fadiga permanente</span></label>
-        <label class="exp-item"><input type="checkbox" class="lvl-chk" value="evasion"> <span>+1 permanente em Evasão</span></label>
-        <label class="exp-item"><input type="checkbox" class="lvl-chk" value="attr"> <span>+1 em dois Atributos (selecione abaixo)</span></label>
-        ${
-          nextTier >= 3 && char.subclassTier !== "maestria"
-            ? `<label class="exp-item"><input type="checkbox" class="lvl-chk" value="subclass"> <span>Aprimorar Subclasse (${char.subclassTier === "fundamental" ? "Especialização" : "Maestria"})</span></label>`
-            : ""
-        }
+        <label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="1" value="hp"> <span>+1 Espaço de Ponto de Vida (1 pt)</span></label>
+        <label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="1" value="stress"> <span>+1 Espaço de Ponto de Fadiga (1 pt)</span></label>
+        <label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="1" value="evasion"> <span>+1 permanente em Evasão (1 pt)</span></label>
+        <label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="1" value="exp"> <span>+1 em duas Experiências existentes (1 pt)</span></label>
+        ${unmarkedAttrs.length >= 2 ? `<label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="1" value="attr"> <span>+1 em dois Atributos não marcados (1 pt)</span></label>` : ""}
+        ${nextTier >= 3 && char.subclassTier !== "maestria" ? `<label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="1" value="subclass"> <span>Aprimorar Subclasse → ${char.subclassTier === "fundamental" ? "Especialização" : "Maestria"} (1 pt)</span></label>` : ""}
+        ${nextTier >= 3 ? `<label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="2" value="prof"> <span>+1 em Proficiência adicional (2 pts)</span></label>` : ""}
+        ${canMulticlass ? `<label class="exp-item"><input type="checkbox" class="lvl-chk" data-cost="2" value="multiclass"> <span><strong>✦ Multiclasse</strong>: 2ª Classe + 3º Domínio (2 pts)</span></label>` : ""}
       </div>
+
+      ${unmarkedAttrs.length >= 2 ? `
       <div class="form-grid-2" style="margin-top:8px">
-        <select id="lvl-a1">${DATA.attributes.map((a) => `<option value="${a.key}">Atributo 1: ${a.label}</option>`).join("")}</select>
-        <select id="lvl-a2">${DATA.attributes.map((a, i) => `<option value="${a.key}" ${i === 1 ? "selected" : ""}>Atributo 2: ${a.label}</option>`).join("")}</select>
-      </div>
-      <p class="small muted" style="margin-top:10px">Após confirmar, abra a aba <strong>Cartas</strong> para adicionar sua nova carta de domínio de até ${nextLevel}º nível!</p>
+        <select id="lvl-a1">${unmarkedAttrs.map((a) => `<option value="${a.key}">Atributo 1: ${a.label}</option>`).join("")}</select>
+        <select id="lvl-a2">${unmarkedAttrs.map((a, i) => `<option value="${a.key}" ${i === 1 ? "selected" : ""}>Atributo 2: ${a.label}</option>`).join("")}</select>
+      </div>` : ""}
+
+      ${canMulticlass ? `
+      <div id="lvl-multi-box" class="preview-box hidden">
+        <h4>Escolha sua Multiclasse</h4>
+        <div class="form-grid-2">
+          <div><label class="field-label">Classe Secundária</label><select id="lvl-mc-cls">${otherClasses.map((c) => `<option value="${c.id}">${esc(c.name)} (${c.domains.join(" / ")})</option>`).join("")}</select></div>
+          <div><label class="field-label">Domínio Desbloqueado</label><select id="lvl-mc-dom"></select></div>
+        </div>
+      </div>` : ""}
       `,
       `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
        <button class="btn btn-primary" id="btn-confirm-lvl">✦ Confirmar Nível ${nextLevel}</button>`
     );
 
+    if (canMulticlass) {
+      const updateMcDomains = () => {
+        const mc = getClassById($("lvl-mc-cls").value);
+        $("lvl-mc-dom").innerHTML = mc.domains.map((d) => `<option value="${d}">${d}</option>`).join("");
+      };
+      $("lvl-mc-cls").addEventListener("change", updateMcDomains);
+      updateMcDomains();
+      const mcChk = document.querySelector('.lvl-chk[value="multiclass"]');
+      mcChk.addEventListener("change", () => $("lvl-multi-box").classList.toggle("hidden", !mcChk.checked));
+    }
+
     $("btn-confirm-lvl").addEventListener("click", () => {
-      const picks = Array.from(document.querySelectorAll(".lvl-chk:checked")).map((c) => c.value);
-      if (picks.length > 2) { toast("Escolha no máximo 2 avanços por nível."); return; }
+      const checkedEls = Array.from(document.querySelectorAll(".lvl-chk:checked"));
+      const totalCost = checkedEls.reduce((acc, el) => acc + Number(el.dataset.cost || 1), 0);
+      if (totalCost > 2) { toast("Você pode gastar no máximo 2 pontos de avanço por nível."); return; }
 
       char.level = nextLevel;
+      if (clearsMarked) char.markedAttrs = [];
       if (isMilestone) {
         char.proficiency = (char.proficiency || 1) + 1;
         const expName = ($("lvl-new-exp")?.value || "").trim() || `Experiência Nv. ${nextLevel}`;
         char.experiences.push({ name: expName, value: 2 });
       }
-      picks.forEach((p) => {
+
+      checkedEls.forEach((el) => {
+        const p = el.value;
         if (p === "hp") char.bonusHp = (char.bonusHp || 0) + 1;
         if (p === "stress") char.bonusStress = (char.bonusStress || 0) + 1;
         if (p === "evasion") char.bonusEvasion = (char.bonusEvasion || 0) + 1;
-        if (p === "attr") {
-          const a1 = $("lvl-a1").value;
-          const a2 = $("lvl-a2").value;
-          char.attrs[a1] = Number(char.attrs[a1] || 0) + 1;
-          if (a2 !== a1) char.attrs[a2] = Number(char.attrs[a2] || 0) + 1;
+        if (p === "prof") char.proficiency = (char.proficiency || 1) + 1;
+        if (p === "exp") {
+          if (char.experiences[0]) char.experiences[0].value += 1;
+          if (char.experiences[1]) char.experiences[1].value += 1;
         }
-        if (p === "subclass") {
-          char.subclassTier = char.subclassTier === "fundamental" ? "especializacao" : "maestria";
+        if (p === "attr" && $("lvl-a1")) {
+          const a1 = $("lvl-a1").value, a2 = $("lvl-a2").value;
+          char.attrs[a1] = Number(char.attrs[a1] || 0) + 1;
+          if (!char.markedAttrs.includes(a1)) char.markedAttrs.push(a1);
+          if (a2 !== a1) {
+            char.attrs[a2] = Number(char.attrs[a2] || 0) + 1;
+            if (!char.markedAttrs.includes(a2)) char.markedAttrs.push(a2);
+          }
+        }
+        if (p === "subclass") char.subclassTier = char.subclassTier === "fundamental" ? "especializacao" : "maestria";
+        if (p === "multiclass" && $("lvl-mc-cls")) {
+          char.multiclassId = $("lvl-mc-cls").value;
+          char.multiclassDomain = $("lvl-mc-dom").value;
         }
       });
 
       saveCharacter(char, true);
       closeModal();
       renderSheet();
-      toast(`Parabéns! ${char.name} alcançou o Nível ${nextLevel}!`);
+      toast(`Parabéns! ${char.name} subiu para o Nível ${nextLevel}!`);
     });
   }
 
   function openGrimoireModal(char, st) {
     openModal(
       "Grimório de Cartas de Domínio (189 Oficiais)",
-      `
-      <div class="form-grid-3" style="margin-bottom:12px">
+      `<div class="form-grid-3" style="margin-bottom:12px">
         <input type="search" id="grim-q" placeholder="Buscar carta...">
         <select id="grim-dom">
-          <option value="allowed">Domínios da Classe (${st.allowedDomains.join(", ")})</option>
+          <option value="allowed">Domínios Permitidos (${st.allowedDomains.join(", ")})</option>
           <option value="all">Todos os 9 Domínios</option>
           ${Object.keys(DATA.domains).map((d) => `<option value="${d}">${d}</option>`).join("")}
         </select>
@@ -2248,8 +2617,7 @@
           ${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">Nível ${i + 1}</option>`).join("")}
         </select>
       </div>
-      <div id="grim-list" class="cards-grid"></div>
-      `,
+      <div id="grim-list" class="cards-grid"></div>`,
       `<button class="btn btn-secondary" onclick="window.__closeModal()">Fechar</button>`
     );
 
@@ -2268,44 +2636,29 @@
         return true;
       });
 
-      $("grim-list").innerHTML = filtered.slice(0, 60)
-        .map((c) => {
-          const dom = DATA.domains[c.domain];
-          const has = owned.has(c.id);
-          return `
-          <div class="domain-card" style="--dom-color:${dom.color}">
-            <div>
-              <div class="domain-card-head">
-                <h4>${esc(c.name)}</h4>
-                <span class="badge badge-domain" style="background:${dom.color}">${c.domain}</span>
-              </div>
-              <div class="domain-card-sub">${esc(c.type)} · Nv. ${c.level} · Troca: ${c.recall} PF</div>
-              <p class="domain-card-desc">${esc(c.desc)}</p>
-            </div>
-            <div class="domain-card-foot">
-              ${
-                has
-                  ? `<span class="badge badge-hope">✔ Já possui</span>`
-                  : `<button class="btn btn-primary btn-xs" data-add-cid="${c.id}">+ Adicionar</button>`
-              }
-            </div>
-          </div>`;
-        })
-        .join("") || `<p class="muted">Nenhuma carta encontrada com esses filtros.</p>`;
+      $("grim-list").innerHTML = filtered.slice(0, 60).map((c) => {
+        const dom = DATA.domains[c.domain];
+        const has = owned.has(c.id);
+        return `<div class="domain-card" style="--dom-color:${dom.color}">
+          <div>
+            <div class="domain-card-head"><h4>${esc(c.name)}</h4><span class="badge badge-domain" style="background:${dom.color}">${c.domain}</span></div>
+            <div class="domain-card-sub">${esc(c.type)} · Nv. ${c.level} · Troca: ${c.recall} PF</div>
+            <p class="domain-card-desc">${esc(c.desc)}</p>
+          </div>
+          <div class="domain-card-foot">${has ? `<span class="badge badge-hope">✔ Já possui</span>` : `<button class="btn btn-primary btn-xs" data-add-cid="${c.id}">+ Adicionar</button>`}</div>
+        </div>`;
+      }).join("") || `<p class="muted">Nenhuma carta encontrada.</p>`;
 
-      $("grim-list").querySelectorAll("[data-add-cid]").forEach((b) => {
-        b.addEventListener("click", () => {
-          const cid = b.dataset.addCid;
-          if ((char.cardsHand || []).length < 5) char.cardsHand.push(cid);
-          else char.cardsVault.push(cid);
-          saveCharacter(char, true);
-          toast(`Carta "${getCardById(cid).name}" adicionada!`);
-          renderList();
-          renderSheet();
-        });
-      });
+      $("grim-list").querySelectorAll("[data-add-cid]").forEach((b) => b.addEventListener("click", () => {
+        const cid = b.dataset.addCid;
+        if ((char.cardsHand || []).length < 5) char.cardsHand.push(cid);
+        else char.cardsVault.push(cid);
+        saveCharacter(char, true);
+        toast(`Carta "${getCardById(cid).name}" adicionada!`);
+        renderList();
+        renderSheet();
+      }));
     };
-
     $("grim-q").addEventListener("input", renderList);
     $("grim-dom").addEventListener("change", renderList);
     $("grim-lv").addEventListener("change", renderList);
@@ -2313,20 +2666,15 @@
   }
 
   function openDeathModal() {
-    const char = getActiveChar();
-    const st = computeStats(char);
+    const char = getActiveChar(), st = computeStats(char);
     openModal(
       "Movimentos de Morte",
-      `
-      <p class="small muted">Quando você marca seu último Ponto de Vida, escolha um dos três Movimentos de Morte:</p>
-      ${DATA.deathMoves
-        .map((m) => `<div class="feature-block"><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p></div>`)
-        .join("")}
-      <div id="death-roll-out" class="preview-box hidden"></div>
-      `,
+      `<p class="small muted">Ao marcar seu último Ponto de Vida, escolha um Movimento de Morte:</p>
+      ${DATA.deathMoves.map((m) => `<div class="feature-block"><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p></div>`).join("")}
+      <div id="death-roll-out" class="preview-box hidden"></div>`,
       `<button class="btn btn-secondary" onclick="window.__closeModal()">Fechar</button>
-       <button class="btn btn-gold-outline" id="btn-roll-avoid">🎲 Rolar Evitar a Morte (1d12)</button>
-       <button class="btn btn-danger" id="btn-roll-risk">🎲 Rolar Arriscar Tudo (2d12)</button>`
+       <button class="btn btn-gold-outline" id="btn-roll-avoid">🎲 Evitar a Morte (1d12)</button>
+       <button class="btn btn-danger" id="btn-roll-risk">🎲 Arriscar Tudo (2d12)</button>`
     );
 
     $("btn-roll-avoid").addEventListener("click", () => {
@@ -2335,12 +2683,11 @@
       if (gotScar) {
         char.scars = Math.min(6, (char.scars || 0) + 1);
         char.hope = Math.min(char.hope ?? 0, 6 - char.scars);
-        saveCharacter(char, true);
-        renderSheet();
+        saveCharacter(char, true); renderSheet();
       }
       const out = $("death-roll-out");
       out.classList.remove("hidden");
-      out.innerHTML = `<strong>Evitar a Morte:</strong> Dado de Esperança = <strong>${d}</strong> (Nível ${st.level}). ${gotScar ? `<span style="color:#fda4af">Você recebeu 1 Cicatriz! (Total: ${char.scars}/6)</span>` : `<span style="color:var(--success)">Escapou sem Cicatriz!</span>`}`;
+      out.innerHTML = `<strong>Evitar a Morte:</strong> Dado = <strong>${d}</strong> (Nível ${st.level}). ${gotScar ? `<span style="color:#fda4af">Recebeu 1 Cicatriz (${char.scars}/6)!</span>` : `<span style="color:var(--success)">Escapou sem Cicatriz!</span>`}`;
     });
 
     $("btn-roll-risk").addEventListener("click", () => {
@@ -2350,11 +2697,11 @@
       if (h === f) {
         char.hpMarked = 0; char.stressMarked = 0;
         saveCharacter(char, true); renderSheet();
-        out.innerHTML = `<strong>Arriscar Tudo (${h}/${f}):</strong> <span style="color:var(--crit)">SUCESSO CRÍTICO! Todos os PV e PF recuperados!</span>`;
+        out.innerHTML = `<strong>Arriscar Tudo (${h}/${f}):</strong> <span style="color:var(--crit)">CRÍTICO! Todos os PV e PF recuperados!</span>`;
       } else if (h > f) {
-        out.innerHTML = `<strong>Arriscar Tudo (Esp ${h} / Medo ${f}):</strong> <span style="color:var(--hope)">Você sobrevive e recupera ${h} PV ou PF!</span>`;
+        out.innerHTML = `<strong>Arriscar Tudo (Esp ${h} / Medo ${f}):</strong> <span style="color:var(--hope)">Sobrevive e recupera ${h} PV ou PF!</span>`;
       } else {
-        out.innerHTML = `<strong>Arriscar Tudo (Esp ${h} / Medo ${f}):</strong> <span style="color:#fda4af">Rolou com Medo — a jornada do personagem chega ao fim.</span>`;
+        out.innerHTML = `<strong>Arriscar Tudo (Esp ${h} / Medo ${f}):</strong> <span style="color:#fda4af">Rolou com Medo — o personagem perece.</span>`;
       }
     });
   }
@@ -2363,8 +2710,7 @@
     const existing = idx >= 0 ? char.experiences[idx] : { name: "", value: 2 };
     openModal(
       idx >= 0 ? "Editar Experiência" : "Nova Experiência",
-      `
-      <div class="form-grid-2">
+      `<div class="form-grid-2">
         <div><label class="field-label">Descrição</label><input type="text" id="m-exp-name" value="${esc(existing.name)}" placeholder="Ex: Membro da Guilda"></div>
         <div><label class="field-label">Bônus</label><input type="number" id="m-exp-val" value="${existing.value}" min="1" max="10"></div>
       </div>`,
@@ -2374,7 +2720,7 @@
     $("m-exp-save").addEventListener("click", () => {
       const name = $("m-exp-name").value.trim();
       const value = Number($("m-exp-val").value || 2);
-      if (!name) { toast("Digite um nome para a Experiência."); return; }
+      if (!name) return;
       if (idx >= 0) char.experiences[idx] = { name, value };
       else char.experiences.push({ name, value });
       saveCharacter(char, true);
@@ -2387,11 +2733,13 @@
   // INICIALIZAÇÃO
   // =========================================================================
   function initApp() {
-    loadLocalLibrary();
+    initTheme();
+    loadLocalData();
     populateClassFilter();
 
-    // Eventos globais
     $("btn-home").addEventListener("click", () => showView("library"));
+    $("btn-nav-library").addEventListener("click", () => showView("library"));
+    $("btn-nav-campaign").addEventListener("click", () => showView("campaign"));
     $("btn-new-wizard").addEventListener("click", startWizard);
     $("btn-empty-new").addEventListener("click", startWizard);
     $("btn-new-quick").addEventListener("click", () => {
@@ -2399,20 +2747,18 @@
       saveCharacter(ch);
       state.activeId = ch.id;
       state.activeTab = "combate";
-      toast("Ficha rápida criada! Edite livremente.");
+      toast("Ficha rápida criada!");
       showView("sheet");
     });
 
     $("lib-search").addEventListener("input", (e) => { state.search = e.target.value; renderLibrary(); });
     $("lib-filter-class").addEventListener("change", (e) => { state.filterClass = e.target.value; renderLibrary(); });
     $("btn-sync-now").addEventListener("click", () => syncWithCloud(true));
-
     $("btn-export-all").addEventListener("click", () => {
       if (!state.characters.length) { toast("Nenhuma ficha para exportar."); return; }
       downloadJson({ app: "daggerheart-pwa", exportedAt: new Date().toISOString(), characters: state.characters }, "daggerheart-biblioteca-backup.json");
       toast("Backup JSON exportado!");
     });
-
     $("input-import-json").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -2420,64 +2766,55 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          const incoming = Array.isArray(parsed)
-            ? parsed
-            : Array.isArray(parsed.characters)
-              ? parsed.characters
-              : parsed && parsed.name
-                ? [parsed]
-                : [];
-          if (!incoming.length) throw new Error("Formato inválido");
-          incoming.forEach((c) => {
-            c.id = c.id || uid();
-            saveCharacter(c, true);
-          });
+          const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed.characters) ? parsed.characters : parsed && parsed.name ? [parsed] : [];
+          if (!incoming.length) throw new Error("inválido");
+          incoming.forEach((c) => { c.id = c.id || uid(); saveCharacter(c, true); });
           renderLibrary();
-          toast(`${incoming.length} ficha(s) importada(s) com sucesso!`);
-        } catch {
-          toast("Arquivo JSON inválido.");
-        }
+          toast(`${incoming.length} ficha(s) importada(s)!`);
+        } catch { toast("Arquivo JSON inválido."); }
         e.target.value = "";
       };
       reader.readAsText(file);
     });
 
-    // Wizard
     $("btn-wizard-cancel").addEventListener("click", () => showView("library"));
     $("btn-wizard-prev").addEventListener("click", () => { if (state.wizard && state.wizard.step > 0) { state.wizard.step--; renderWizard(); } });
     $("btn-wizard-next").addEventListener("click", nextWizardStep);
 
-    // Dice Drawer & Modal
     $("fab-dice").addEventListener("click", () => (state.diceOpen ? closeDiceDrawer() : openDiceDrawer()));
     $("btn-close-dice").addEventListener("click", closeDiceDrawer);
     $("btn-clear-log").addEventListener("click", () => { state.rollLog = []; renderDiceLog(); });
     $("btn-modal-close").addEventListener("click", closeModal);
     $("modal-backdrop").addEventListener("click", (e) => { if (e.target === $("modal-backdrop")) closeModal(); });
 
-    // Rede Online / Offline
     window.addEventListener("online", () => {
       updateNetStatus();
       toast("Conexão restaurada!");
-      if (FB && FB.getUser()) syncWithCloud(false);
+      if (FB && FB.getUser()) {
+        syncWithCloud(false);
+        if (state.campaignCode) connectCampaignRealtime(state.campaignCode);
+      }
     });
     window.addEventListener("offline", () => {
       updateNetStatus();
-      toast("Modo Offline ativo — suas alterações continuam salvas localmente.");
+      toast("Modo Offline ativo — alterações salvas localmente.");
     });
 
-    // Firebase Auth & Sync (gracioso se offline)
     if (FB) {
       FB.init();
       FB.onAuthChange((user) => {
         renderAuthArea(user);
-        if (user && navigator.onLine) syncWithCloud(true);
+        if (user && navigator.onLine) {
+          syncWithCloud(true);
+          if (state.campaignCode) connectCampaignRealtime(state.campaignCode);
+        }
       });
       renderAuthArea(FB.getUser());
     }
 
     registerPWA();
     updateNetStatus();
-    renderLibrary();
+    showView("library");
   }
 
   document.addEventListener("DOMContentLoaded", initApp);
