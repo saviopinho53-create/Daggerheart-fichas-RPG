@@ -313,6 +313,54 @@
     };
   }
 
+
+  // =========================================================================
+  // SINCRONIZAÇÃO DO BESTIÁRIO HOMEBREW DO USUÁRIO
+  // =========================================================================
+  function hbAdvRef(uid) {
+    return db.collection("users").doc(uid).collection("homebrewAdversaries");
+  }
+
+  async function saveHomebrewAdversary(adv) {
+    if (!isAvailable() || !currentUser || !navigator.onLine || !adv || !adv.id) return false;
+    try {
+      const payload = Object.assign({}, JSON.parse(JSON.stringify(adv)), { updatedAt: adv.updatedAt || Date.now() });
+      await hbAdvRef(currentUser.uid).doc(adv.id).set(payload, { merge: true });
+      return true;
+    } catch (_) { return false; }
+  }
+
+  async function deleteHomebrewAdversary(advId) {
+    if (!isAvailable() || !currentUser || !navigator.onLine || !advId) return false;
+    try { await hbAdvRef(currentUser.uid).doc(advId).delete(); return true; }
+    catch (_) { return false; }
+  }
+
+  async function syncHomebrewAdversaries(localList) {
+    if (!isAvailable() || !currentUser || !navigator.onLine) return { merged: localList, synced: false };
+    try {
+      const snap = await hbAdvRef(currentUser.uid).get();
+      const map = new Map();
+      snap.forEach((d) => { const v = d.data(); if (v && v.id) map.set(v.id, v); });
+      const toPush = [];
+      (localList || []).forEach((loc) => {
+        if (!loc || !loc.id) return;
+        const cld = map.get(loc.id);
+        if (!cld || Number(loc.updatedAt || 0) > Number(cld.updatedAt || 0)) {
+          map.set(loc.id, loc);
+          toPush.push(loc);
+        }
+      });
+      if (toPush.length) {
+        const batch = db.batch();
+        const ref = hbAdvRef(currentUser.uid);
+        toPush.forEach((a) => batch.set(ref.doc(a.id), JSON.parse(JSON.stringify(a)), { merge: true }));
+        await batch.commit();
+      }
+      return { merged: Array.from(map.values()), synced: true };
+    } catch (_) { return { merged: localList, synced: false }; }
+  }
+
   window.DH_FIREBASE = {
     init,
     isAvailable,
@@ -329,6 +377,9 @@
     pushMemberStatus,
     pushCampaignRoll,
     removeMemberFromCampaign,
-    subscribeCampaign
+    subscribeCampaign,
+    saveHomebrewAdversary,
+    deleteHomebrewAdversary,
+    syncHomebrewAdversaries
   };
 })();
