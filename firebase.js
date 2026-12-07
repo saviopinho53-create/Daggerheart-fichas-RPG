@@ -1,4 +1,4 @@
-// Daggerheart PWA — Integração Firebase (Google Auth + Firestore Sync + Mesa em Tempo Real)
+// Daggerheart PWA — Integração Firebase (Google Auth + Firestore Sync + Mesa & Feed ao Vivo)
 // Funciona com degradação graciosa total quando sem internet.
 
 (function () {
@@ -187,7 +187,7 @@
   }
 
   // =========================================================================
-  // MODO MESA / CAMPANHA COMPARTILHADA EM TEMPO REAL
+  // MODO MESA / CAMPANHA + FEED DE ROLAGENS EM TEMPO REAL
   // =========================================================================
   function generateCampaignCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -208,6 +208,8 @@
       gmName: currentUser.displayName || currentUser.email || "Mestre",
       fearPool: 2,
       countdowns: [],
+      encounter: [],
+      activeEnvironmentId: "",
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
@@ -244,15 +246,27 @@
         playerName: currentUser.displayName || currentUser.email || "Jogador",
         updatedAt: Date.now()
       });
-      await db
-        .collection("campaigns")
-        .doc(clean)
-        .collection("members")
-        .doc(currentUser.uid)
-        .set(payload, { merge: true });
+      await db.collection("campaigns").doc(clean).collection("members").doc(currentUser.uid).set(payload, { merge: true });
       return true;
     } catch (err) {
       console.warn("[Firebase] Erro ao enviar status à mesa:", err);
+      return false;
+    }
+  }
+
+  async function pushCampaignRoll(code, rollObj) {
+    if (!isAvailable() || !currentUser || !navigator.onLine || !code) return false;
+    try {
+      const clean = String(code).trim().toUpperCase();
+      const payload = Object.assign({}, rollObj, {
+        uid: currentUser.uid,
+        playerName: currentUser.displayName || currentUser.email || "Jogador",
+        ts: Date.now()
+      });
+      await db.collection("campaigns").doc(clean).collection("rolls").add(payload);
+      return true;
+    } catch (err) {
+      console.warn("[Firebase] Erro ao enviar rolagem:", err);
       return false;
     }
   }
@@ -265,7 +279,7 @@
     } catch (_) {}
   }
 
-  function subscribeCampaign(code, onCampaignUpdate, onMembersUpdate) {
+  function subscribeCampaign(code, onCampaignUpdate, onMembersUpdate, onRollsUpdate) {
     if (!isAvailable() || !currentUser || !code) return () => {};
     const clean = String(code).trim().toUpperCase();
     const unsub1 = db.collection("campaigns").doc(clean).onSnapshot(
@@ -281,9 +295,21 @@
       },
       (err) => console.warn("[Members listener]", err)
     );
+    const unsub3 = db.collection("campaigns").doc(clean).collection("rolls")
+      .orderBy("ts", "desc")
+      .limit(20)
+      .onSnapshot(
+        (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push(Object.assign({ id: d.id }, d.data())));
+          if (onRollsUpdate) onRollsUpdate(list);
+        },
+        (err) => console.warn("[Rolls listener]", err)
+      );
     return () => {
       try { unsub1(); } catch (_) {}
       try { unsub2(); } catch (_) {}
+      try { unsub3(); } catch (_) {}
     };
   }
 
@@ -301,6 +327,7 @@
     getCampaign,
     updateCampaignState,
     pushMemberStatus,
+    pushCampaignRoll,
     removeMemberFromCampaign,
     subscribeCampaign
   };
