@@ -2009,3 +2009,54 @@ label.field-label {
   color: var(--gold-bright);
   user-select: none;
 }
+
+
+/* ==========================================================================
+   ORÇAMENTO DE ENCONTRO, HOLOFOTE (SPOTLIGHT), MACROS & DIÁRIO DE SESSÕES
+   ========================================================================== */
+.budget-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 11, 18, 0.6);
+  border: 1px solid var(--border-gold);
+  margin-bottom: 12px;
+  font-size: 0.82rem;
+}
+[data-theme="light"] .budget-bar { background: #f4ecdc; }
+
+.party-card.in-spotlight {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), var(--gold-glow);
+}
+
+.macros-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.macro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(170deg, var(--bg-card), #121625);
+  border: 1px solid var(--border-gold);
+  font-size: 0.82rem;
+}
+[data-theme="light"] .macro-chip { background: #fffdf8; }
+
+.session-entry {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 11, 18, 0.52);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--hope);
+  margin-bottom: 9px;
+}
+[data-theme="light"] .session-entry { background: #f4ecdc; }
