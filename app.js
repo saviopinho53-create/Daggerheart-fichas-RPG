@@ -10,6 +10,7 @@
   const STORAGE_KEY = "daggerheart_library_v1";
   const THEME_KEY = "daggerheart_theme_v1";
   const CAMPAIGN_LOCAL_KEY = "daggerheart_campaign_local_v1";
+  const SOUND_KEY = "daggerheart_sound_v1";
 
   const state = {
     view: "library", // "library" | "wizard" | "sheet" | "campaign"
@@ -27,9 +28,11 @@
     campaignCode: "",
     campaignData: null,
     campaignMembers: [],
+    campaignRolls: [],
+    soundEnabled: true,
     campaignLinkedCharId: "",
     campaignUnsub: null,
-    localGm: { fearPool: 2, countdowns: [] }
+    localGm: { fearPool: 2, countdowns: [], encounter: [], activeEnvironmentId: "" }
   };
 
   // =========================================================================
@@ -179,6 +182,56 @@
     if (btn) btn.textContent = isLight ? "🌙 Obsidiana" : "☀ Pergaminho";
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", isLight ? "#f5efe2" : "#0d0f17");
+  }
+
+
+  // =========================================================================
+  // EFEITOS SONOROS SINTETIZADOS (WEB AUDIO API — 100% OFFLINE)
+  // =========================================================================
+  let audioCtx = null;
+  function initSound() {
+    state.soundEnabled = localStorage.getItem(SOUND_KEY) !== "off";
+    const btn = $("btn-toggle-sound");
+    if (btn) {
+      btn.textContent = state.soundEnabled ? "🔊" : "🔇";
+      btn.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        localStorage.setItem(SOUND_KEY, state.soundEnabled ? "on" : "off");
+        btn.textContent = state.soundEnabled ? "🔊" : "🔇";
+        if (state.soundEnabled) playSound("hope");
+      });
+    }
+  }
+
+  function playSound(kind) {
+    if (!state.soundEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      const beep = (freq, start, dur, type = "sine", vol = 0.08) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + start);
+        gain.gain.setValueAtTime(vol, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + dur);
+      };
+
+      if (kind === "crit") { beep(523, 0, 0.14, "triangle", 0.11); beep(659, 0.08, 0.16, "triangle", 0.11); beep(1046, 0.16, 0.3, "sine", 0.12); }
+      else if (kind === "hope") { beep(440, 0, 0.12, "sine", 0.08); beep(659, 0.09, 0.2, "sine", 0.09); }
+      else if (kind === "fear") { beep(246, 0, 0.15, "sawtooth", 0.05); beep(185, 0.1, 0.25, "triangle", 0.07); }
+      else if (kind === "damage") { beep(140, 0, 0.18, "sawtooth", 0.07); }
+      else if (kind === "heal") { beep(392, 0, 0.12, "sine", 0.07); beep(523, 0.09, 0.18, "sine", 0.08); }
+      else { beep(320, 0, 0.07, "triangle", 0.06); beep(420, 0.05, 0.09, "triangle", 0.06); }
+    } catch (_) {}
   }
 
   function initTheme() {
@@ -1024,6 +1077,8 @@
     char.customWeaponsPrimary = char.customWeaponsPrimary || [];
     char.customWeaponsSecondary = char.customWeaponsSecondary || [];
     char.customArmors = char.customArmors || [];
+    char.cardTokens = char.cardTokens || {};
+    char.cardsUsed = char.cardsUsed || {};
 
     const st = computeStats(char);
     const heritage = char.mixedAncestry ? `${st.anc1.name} / ${st.anc2.name}` : st.anc1.name;
@@ -1052,7 +1107,8 @@
           <button id="btn-sheet-rest" class="btn btn-hope btn-sm">🏕 Repouso</button>
           <button id="btn-sheet-levelup" class="btn btn-gold-outline btn-sm" ${st.level >= 10 ? "disabled" : ""}>⬆ Subir Nível</button>
           <button id="btn-sheet-death" class="btn btn-ghost btn-sm">💀 Morte</button>
-          <button id="btn-sheet-print" class="btn btn-ghost btn-sm" title="Imprimir ou PDF">🖨</button>
+          <button id="btn-sheet-edit" class="btn btn-ghost btn-sm" title="Editar todos os dados da ficha">⚙ Editar</button>
+          <button id="btn-sheet-print" class="btn btn-ghost btn-sm" title="Imprimir / Salvar PDF Completo">🖨</button>
         </div>
       </div>`;
 
@@ -1061,7 +1117,8 @@
     $("btn-sheet-rest").addEventListener("click", openRestModal);
     $("btn-sheet-levelup").addEventListener("click", openLevelUpModal);
     $("btn-sheet-death").addEventListener("click", openDeathModal);
-    $("btn-sheet-print").addEventListener("click", () => window.print());
+    $("btn-sheet-edit").addEventListener("click", () => openFullEditModal(char));
+    $("btn-sheet-print").addEventListener("click", () => printFullSheet(char));
 
     const tabs = [
       { id: "combate", label: "⚔ Combate" },
@@ -1508,18 +1565,31 @@
 
     const renderCardBox = (card, location) => {
       const dom = DATA.domains[card.domain];
+      const tokens = Number((char.cardTokens || {})[card.id] || 0);
+      const isUsed = !!(char.cardsUsed || {})[card.id];
       const actionBtn =
         location === "hand"
           ? `<button class="btn btn-ghost btn-xs" data-card-move="toVault" data-cid="${card.id}">Enviar à Reserva</button>`
           : `<button class="btn btn-gold-outline btn-xs" data-card-move="toHand" data-cid="${card.id}">Trazer à Mão (${card.recall} PF)</button>`;
       return `
-        <div class="domain-card" style="--dom-color:${dom.color}">
+        <div class="domain-card ${isUsed ? "card-used" : ""}" style="--dom-color:${dom.color}">
           <div>
             <div class="domain-card-head"><h4>${esc(card.name)}</h4><span class="badge badge-domain" style="background:${dom.color}">${dom.icon} ${card.domain}</span></div>
             <div class="domain-card-sub">${esc(card.type)} · Nv. ${card.level} · Troca: <strong>${card.recall} PF</strong></div>
             <p class="domain-card-desc">${esc(card.desc)}</p>
           </div>
-          <div class="domain-card-foot">${actionBtn}<button class="btn btn-danger btn-xs" data-card-remove="${card.id}">✕</button></div>
+          <div>
+            <div class="card-tokens-bar">
+              <div class="stepper-ctrl">
+                <span class="muted">Marcadores:</span>
+                <button class="btn btn-ghost btn-xs" data-card-tok="${card.id}" data-d="-1">–</button>
+                <strong>${tokens}</strong>
+                <button class="btn btn-ghost btn-xs" data-card-tok="${card.id}" data-d="1">+</button>
+              </div>
+              <button class="btn ${isUsed ? "btn-gold-outline" : "btn-ghost"} btn-xs" data-card-used="${card.id}" title="Marcar carta como usada neste descanso">${isUsed ? "↺ Reativar" : "✓ Usada"}</button>
+            </div>
+            <div class="domain-card-foot">${actionBtn}<button class="btn btn-danger btn-xs" data-card-remove="${card.id}">✕</button></div>
+          </div>
         </div>`;
     };
 
@@ -1557,6 +1627,20 @@
       const cid = btn.dataset.cardRemove;
       char.cardsHand = char.cardsHand.filter((x) => x !== cid);
       char.cardsVault = char.cardsVault.filter((x) => x !== cid);
+      saveCharacter(char, true);
+      renderSheet();
+    }));
+    container.querySelectorAll("[data-card-tok]").forEach((btn) => btn.addEventListener("click", () => {
+      const cid = btn.dataset.cardTok, d = Number(btn.dataset.d);
+      char.cardTokens = char.cardTokens || {};
+      char.cardTokens[cid] = Math.max(0, Number(char.cardTokens[cid] || 0) + d);
+      saveCharacter(char, true);
+      renderSheet();
+    }));
+    container.querySelectorAll("[data-card-used]").forEach((btn) => btn.addEventListener("click", () => {
+      const cid = btn.dataset.cardUsed;
+      char.cardsUsed = char.cardsUsed || {};
+      char.cardsUsed[cid] = !char.cardsUsed[cid];
       saveCharacter(char, true);
       renderSheet();
     }));
@@ -1959,6 +2043,10 @@
       (members) => {
         state.campaignMembers = members;
         if (state.view === "campaign") renderCampaignView();
+      },
+      (rolls) => {
+        state.campaignRolls = rolls;
+        if (state.view === "campaign") renderCampaignView();
       }
     );
   }
@@ -2039,6 +2127,65 @@
         </div>
       </div>
 
+      <div class="sheet-grid-main">
+        <!-- Rastreador de Encontro (Bestiário Oficial) -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Rastreador de Encontro (${(activeData.encounter || []).length})</span>
+            ${isGm ? `<div style="display:flex;gap:6px"><button class="btn btn-primary btn-xs" id="btn-open-bestiary">+ Bestiário</button><button class="btn btn-gold-outline btn-xs" id="btn-open-treasure">🎁 Tesouros</button></div>` : `<button class="btn btn-gold-outline btn-xs" id="btn-open-treasure">🎁 Tesouros</button>`}
+          </div>
+          ${(activeData.encounter || []).length ? (activeData.encounter || []).map((en, i) => `
+            <div class="encounter-card">
+              <div class="encounter-head">
+                <div>
+                  <strong>${esc(en.name)}</strong> <span class="badge badge-gold">P${en.tier} · ${esc(en.type)}</span>
+                  <div class="small muted">Dif. <strong>${en.difficulty}</strong> · Limiares <strong>${esc(en.thresholds)}</strong> · ATQ <strong>${esc(en.atkMod)}</strong> (${esc(en.atkDmg)})</div>
+                </div>
+                ${isGm ? `<button class="btn btn-danger btn-xs" data-del-enc="${i}">✕</button>` : ""}
+              </div>
+              <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+                <div class="stepper-ctrl">
+                  <span class="small muted">PV:</span>
+                  ${isGm ? `<button class="btn btn-ghost btn-xs" data-enc-hp="${i}" data-d="-1">–</button>` : ""}
+                  <strong>${en.hpMarked || 0}/${en.hp}</strong>
+                  ${isGm ? `<button class="btn btn-danger btn-xs" data-enc-hp="${i}" data-d="1">+</button>` : ""}
+                </div>
+                <div class="stepper-ctrl">
+                  <span class="small muted">PF:</span>
+                  ${isGm ? `<button class="btn btn-ghost btn-xs" data-enc-pf="${i}" data-d="-1">–</button>` : ""}
+                  <strong>${en.stressMarked || 0}/${en.stress}</strong>
+                  ${isGm ? `<button class="btn btn-gold-outline btn-xs" data-enc-pf="${i}" data-d="1">+</button>` : ""}
+                </div>
+              </div>
+            </div>`).join("") : `<p class="small muted">Nenhum adversário na cena. Clique em <strong>+ Bestiário</strong> para adicionar dos 111 inimigos oficiais.</p>`}
+
+          <!-- Ambiente da Cena -->
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+            <label class="field-label">Ambiente Ativo da Cena (${(DATA.environments || []).length} Oficiais)</label>
+            <select id="camp-env-sel" ${isGm ? "" : "disabled"}>
+              <option value="">— Nenhum ambiente selecionado —</option>
+              ${(DATA.environments || []).map((ev) => `<option value="${ev.id}" ${ev.id === activeData.activeEnvironmentId ? "selected" : ""}>[P${ev.tier}] ${esc(ev.name)} (${ev.type} · Dif. ${ev.difficulty})</option>`).join("")}
+            </select>
+            ${(() => {
+              const ev = (DATA.environments || []).find((x) => x.id === activeData.activeEnvironmentId);
+              return ev ? `<div class="preview-box" style="margin-top:8px"><strong>${esc(ev.name)}</strong> (Dif. ${ev.difficulty})<p class="small" style="margin:4px 0 0">${esc(ev.desc)}</p>${ev.impulses ? `<p class="small muted" style="margin:4px 0 0">Impulsos: ${esc(ev.impulses)}</p>` : ""}</div>` : "";
+            })()}
+          </div>
+        </div>
+
+        <!-- Feed de Rolagens Compartilhado em Tempo Real -->
+        <div class="panel">
+          <div class="panel-title"><span>Feed de Rolagens ao Vivo</span><span class="small muted">${isOnlineCamp ? "Sincronizado" : "Entre em uma Mesa Online"}</span></div>
+          <div class="feed-list">
+            ${isOnlineCamp && state.campaignRolls.length ? state.campaignRolls.map((r) => `
+              <div class="feed-item feed-${esc(r.kind || "hope")}">
+                <div><strong>${esc(r.charName || r.playerName)}</strong>: ${esc(r.summary)}</div>
+                ${isGm && r.kind === "fear" ? `<button class="btn btn-gold-outline btn-xs" data-add-fear-roll="1">+1 Medo</button>` : ""}
+              </div>`).join("") : `<p class="small muted">Quando jogadores vinculados rolarem 2d12 ou Dano, as rolagens aparecerão aqui em tempo real.</p>`}
+          </div>
+        </div>
+      </div>
+
       ${
         isOnlineCamp
           ? `<div class="panel">
@@ -2072,15 +2219,50 @@
       }`;
 
     // Bindings de Mesa
-    const saveGmPatch = (newFear, newClocks) => {
+    const saveGmPatch = (newFear, newClocks, newEncounter = activeData.encounter || [], newEnv = activeData.activeEnvironmentId || "") => {
+      const patch = { fearPool: newFear, countdowns: newClocks, encounter: newEncounter, activeEnvironmentId: newEnv };
       if (isOnlineCamp) {
-        FB.updateCampaignState(state.campaignCode, { fearPool: newFear, countdowns: newClocks });
+        FB.updateCampaignState(state.campaignCode, patch);
       } else {
-        state.localGm = { fearPool: newFear, countdowns: newClocks };
+        state.localGm = patch;
         saveCampaignLocalState();
         renderCampaignView();
       }
     };
+    if ($("btn-open-treasure")) $("btn-open-treasure").addEventListener("click", openTreasureModal);
+    if (isGm) {
+      if ($("btn-open-bestiary")) {
+        $("btn-open-bestiary").addEventListener("click", () => {
+          openBestiaryModal((adv) => {
+            const next = [...(activeData.encounter || []), { ...adv, instId: uid(), hpMarked: 0, stressMarked: 0 }];
+            saveGmPatch(fearCount, countdowns, next);
+            toast(`${adv.name} adicionado ao encontro!`);
+          });
+        });
+      }
+      box.querySelectorAll("[data-enc-hp]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.encHp), d = Number(b.dataset.d);
+        const next = (activeData.encounter || []).map((e, idx) => idx === i ? { ...e, hpMarked: Math.max(0, Math.min(e.hp, (e.hpMarked || 0) + d)) } : e);
+        saveGmPatch(fearCount, countdowns, next);
+      }));
+      box.querySelectorAll("[data-enc-pf]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.encPf), d = Number(b.dataset.d);
+        const next = (activeData.encounter || []).map((e, idx) => idx === i ? { ...e, stressMarked: Math.max(0, Math.min(e.stress, (e.stressMarked || 0) + d)) } : e);
+        saveGmPatch(fearCount, countdowns, next);
+      }));
+      box.querySelectorAll("[data-del-enc]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.delEnc);
+        saveGmPatch(fearCount, countdowns, (activeData.encounter || []).filter((_, idx) => idx !== i));
+      }));
+      if ($("camp-env-sel")) {
+        $("camp-env-sel").addEventListener("change", (e) => saveGmPatch(fearCount, countdowns, activeData.encounter || [], e.target.value));
+      }
+      box.querySelectorAll("[data-add-fear-roll]").forEach((b) => b.addEventListener("click", () => {
+        playSound("fear");
+        saveGmPatch(Math.min(12, fearCount + 1), countdowns);
+        toast("+1 Ponto de Medo adicionado à Pilha!");
+      }));
+    }
 
     if ($("btn-copy-code")) {
       $("btn-copy-code").addEventListener("click", () => {
@@ -2231,10 +2413,24 @@
         <select id="dice-adv"><option value="0">Normal</option><option value="1">Vantagem (+1d6)</option><option value="-1">Desvantagem (–1d6)</option></select>
         ${exps.length ? `<select id="dice-exp"><option value="-1">Sem Experiência</option>${exps.map((e, i) => `<option value="${i}">${esc(e.name)} (${fmtMod(e.value)} · 1 Esp.)</option>`).join("")}</select>` : ""}
       </div>
-      <button id="btn-roll-duality" class="btn btn-primary" style="width:100%">✦ Rolar Dados de Dualidade (2d12)</button>`;
+      <button id="btn-roll-duality" class="btn btn-primary" style="width:100%">✦ Rolar Dados de Dualidade (2d12)</button>
+      <div class="free-dice-row">
+        ${[4, 6, 8, 10, 12, 20, 100].map((s) => `<button class="btn btn-ghost btn-xs" data-free-die="${s}">d${s}</button>`).join("")}
+      </div>`;
 
     $("dice-attr").addEventListener("change", (e) => (state.diceSelectedAttr = e.target.value));
     $("btn-roll-duality").addEventListener("click", executeDualityRoll);
+    $("dice-controls").querySelectorAll("[data-free-die]").forEach((b) => b.addEventListener("click", () => {
+      const s = Number(b.dataset.freeDie);
+      const r = rollDie(s);
+      playSound("roll");
+      const banner = $("dice-result-banner");
+      banner.className = "dice-result-banner res-hope";
+      banner.innerHTML = `<div class="small"><strong>Dado Livre (1d${s})</strong></div><div class="dice-total-big">${r}</div>`;
+      state.rollLog.unshift({ time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), text: `1d${s}: <strong>${r}</strong>` });
+      if (state.rollLog.length > 20) state.rollLog.pop();
+      renderDiceLog();
+    }));
   }
 
   function executeDualityRoll() {
@@ -2283,8 +2479,15 @@
     const patternTriggered = isWizard && (hopeDie === patternNum || fearDie === patternNum);
 
     saveCharacter(char, true);
+    playSound(hopeDie === fearDie ? "crit" : hopeDie > fearDie ? "hope" : "fear");
     if (state.campaignCode && state.campaignLinkedCharId === char.id) {
-      pushCharToCampaign(char, `${attrMeta.short} ${total} (${outcome} · Esp ${hopeDie}/Medo ${fearDie})`);
+      const summary = `${attrMeta.short} ${total} (${outcome} · Esp ${hopeDie}/Medo ${fearDie})`;
+      pushCharToCampaign(char, summary);
+      FB.pushCampaignRoll(state.campaignCode, {
+        charName: char.name,
+        kind: hopeDie === fearDie ? "crit" : hopeDie > fearDie ? "hope" : "fear",
+        summary
+      });
     }
     renderSheet();
 
@@ -2349,6 +2552,7 @@
     }
     const total = rolls.reduce((a, b) => a + b, 0) + bonus;
 
+    playSound("damage");
     openDiceDrawer();
     const banner = $("dice-result-banner");
     banner.className = "dice-result-banner res-crit";
@@ -2358,7 +2562,9 @@
       <div class="small">Dados: [${rolls.join(", ")}] ${bonus ? `+ ${bonus}` : ""} ${notes.length ? `(${notes.join(", ")})` : ""}</div>`;
 
     if (state.campaignCode && state.campaignLinkedCharId === char.id) {
-      pushCharToCampaign(char, `Dano ${name}: ${total} ${dmgType}`);
+      const dsum = `Dano ${name}: ${total} ${dmgType}`;
+      pushCharToCampaign(char, dsum);
+      FB.pushCampaignRoll(state.campaignCode, { charName: char.name, kind: "damage", summary: dsum });
     }
     state.rollLog.unshift({
       time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
@@ -2481,6 +2687,8 @@
       });
       if (char.communityId === "maritima") char.tideTokens = 0;
       char.unstoppableActive = false;
+      if (mode === "longo") char.cardsUsed = {};
+      playSound("heal");
       saveCharacter(char, true);
       closeModal();
       renderSheet();
@@ -2729,11 +2937,301 @@
     });
   }
 
+
+  // =========================================================================
+  // EDITOR COMPLETO DA FICHA (GERENCIAR QUALQUER CAMPO LIVREMENTE)
+  // =========================================================================
+  function openFullEditModal(char) {
+    const cls = getClassById(char.classId);
+    const otherClasses = DATA.classes.filter((c) => c.id !== char.classId);
+    openModal(
+      "⚙ Editar Ficha Completa",
+      `
+      <div class="form-grid-3">
+        <div><label class="field-label">Nome</label><input type="text" id="fe-name" value="${esc(char.name)}"></div>
+        <div><label class="field-label">Nível (1–10)</label><input type="number" id="fe-level" min="1" max="10" value="${char.level || 1}"></div>
+        <div><label class="field-label">Proficiência</label><input type="number" id="fe-prof" min="1" max="6" value="${char.proficiency || 1}"></div>
+      </div>
+      <div class="form-grid-3" style="margin-top:10px">
+        <div>
+          <label class="field-label">Classe</label>
+          <select id="fe-cls">${DATA.classes.map((c) => `<option value="${c.id}" ${c.id === char.classId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+        </div>
+        <div>
+          <label class="field-label">Subclasse</label>
+          <select id="fe-sub">${cls.subclasses.map((s) => `<option value="${s.id}" ${s.id === char.subclassId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+        </div>
+        <div>
+          <label class="field-label">Patamar Subclasse</label>
+          <select id="fe-subtier">
+            <option value="fundamental" ${char.subclassTier === "fundamental" ? "selected" : ""}>Fundamental</option>
+            <option value="especializacao" ${char.subclassTier === "especializacao" ? "selected" : ""}>Especialização</option>
+            <option value="maestria" ${char.subclassTier === "maestria" ? "selected" : ""}>Maestria</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid-3" style="margin-top:10px">
+        <div>
+          <label class="field-label">Ancestralidade 1</label>
+          <select id="fe-anc1">${DATA.ancestries.map((a) => `<option value="${a.id}" ${a.id === char.ancestryId ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
+        </div>
+        <div>
+          <label class="field-label">Ancestralidade 2 (Mista)</label>
+          <select id="fe-anc2">
+            <option value="">— Não é Mista —</option>
+            ${DATA.ancestries.map((a) => `<option value="${a.id}" ${char.mixedAncestry && a.id === char.ancestry2Id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Comunidade</label>
+          <select id="fe-comm">${DATA.communities.map((c) => `<option value="${c.id}" ${c.id === char.communityId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+        </div>
+      </div>
+      <div class="form-grid-2" style="margin-top:10px">
+        <div>
+          <label class="field-label">Multiclasse (Opcional)</label>
+          <select id="fe-mc">
+            <option value="">Nenhuma</option>
+            ${otherClasses.map((c) => `<option value="${c.id}" ${c.id === char.multiclassId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label class="field-label">3º Domínio (Multiclasse)</label>
+          <select id="fe-mcdom">
+            <option value="">Nenhum</option>
+            ${Object.keys(DATA.domains).map((d) => `<option value="${d}" ${d === char.multiclassDomain ? "selected" : ""}>${d}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <label class="field-label" style="margin-top:12px">Atributos</label>
+      <div class="form-grid-3">
+        ${DATA.attributes.map((a) => `<div><small class="muted">${a.label}</small><input type="number" id="fe-attr-${a.key}" value="${char.attrs[a.key] || 0}" min="-3" max="10"></div>`).join("")}
+      </div>
+      <label class="field-label" style="margin-top:12px">Bônus Manuais Permanentes</label>
+      <div class="form-grid-2">
+        <div><small class="muted">Bônus PV Máx</small><input type="number" id="fe-bhp" value="${char.bonusHp || 0}"></div>
+        <div><small class="muted">Bônus PF Máx</small><input type="number" id="fe-bpf" value="${char.bonusStress || 0}"></div>
+        <div><small class="muted">Bônus Evasão</small><input type="number" id="fe-bev" value="${char.bonusEvasion || 0}"></div>
+        <div><small class="muted">Bônus Armadura (PA)</small><input type="number" id="fe-bpa" value="${char.bonusArmor || 0}"></div>
+      </div>`,
+      `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+       <button class="btn btn-primary" id="fe-save">✦ Salvar Alterações</button>`
+    );
+
+    $("fe-cls").addEventListener("change", (e) => {
+      const nc = getClassById(e.target.value);
+      $("fe-sub").innerHTML = nc.subclasses.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+    });
+
+    $("fe-save").addEventListener("click", () => {
+      char.name = $("fe-name").value.trim() || "Sem Nome";
+      char.level = Math.max(1, Math.min(10, Number($("fe-level").value || 1)));
+      char.proficiency = Math.max(1, Number($("fe-prof").value || 1));
+      char.classId = $("fe-cls").value;
+      char.subclassId = $("fe-sub").value;
+      char.subclassTier = $("fe-subtier").value;
+      char.ancestryId = $("fe-anc1").value;
+      const a2 = $("fe-anc2").value;
+      char.mixedAncestry = !!a2;
+      if (a2) char.ancestry2Id = a2;
+      char.communityId = $("fe-comm").value;
+      char.multiclassId = $("fe-mc").value;
+      char.multiclassDomain = $("fe-mcdom").value;
+      DATA.attributes.forEach((a) => { char.attrs[a.key] = Number($("fe-attr-" + a.key).value || 0); });
+      char.bonusHp = Number($("fe-bhp").value || 0);
+      char.bonusStress = Number($("fe-bpf").value || 0);
+      char.bonusEvasion = Number($("fe-bev").value || 0);
+      char.bonusArmor = Number($("fe-bpa").value || 0);
+      saveCharacter(char, true);
+      closeModal();
+      renderSheet();
+      toast("Ficha atualizada com sucesso!");
+    });
+  }
+
+  // =========================================================================
+  // FOLHA DE IMPRESSÃO / PDF CONSOLIDADA
+  // =========================================================================
+  function printFullSheet(char) {
+    const st = computeStats(char);
+    const heritage = char.mixedAncestry ? `${st.anc1.name} / ${st.anc2.name}` : st.anc1.name;
+    const hand = (char.cardsHand || []).map(getCardById).filter(Boolean);
+    const g = char.gold || { punhados: 0, bolsas: 0, baus: 0 };
+
+    $("print-sheet-container").innerHTML = `
+      <div class="print-header">
+        <div>
+          <h1 style="margin:0;font-size:20pt">${esc(char.name)} ${char.pronouns ? `<small style="font-size:10pt">(${esc(char.pronouns)})</small>` : ""}</h1>
+          <div><strong>${esc(st.cls.name)}${st.multiCls ? " / " + esc(st.multiCls.name) : ""} (${esc(st.sub.name)})</strong> · ${esc(heritage)} · Comunidade ${esc(st.comm.name)}</div>
+        </div>
+        <div style="text-align:right">
+          <div><strong>Nível ${st.level} (${st.tier}º Patamar)</strong> · Proficiência ${char.proficiency || 1}</div>
+          <div>Evasão: <strong>${st.evasion}</strong> · Armadura: <strong>${st.maxArmor} PA</strong> · Limiares: <strong>${st.majorThreshold} / ${st.severeThreshold}</strong></div>
+        </div>
+      </div>
+
+      <div class="print-grid-6">
+        ${DATA.attributes.map((a) => `<div class="print-box" style="margin:0"><strong>${a.short}</strong><div style="font-size:15pt;font-weight:800">${fmtMod(char.attrs[a.key])}</div><small>${a.label}</small></div>`).join("")}
+      </div>
+
+      <div class="print-grid-2">
+        <div class="print-box">
+          <h3>Recursos & Combate</h3>
+          <div><strong>PV:</strong> ${st.maxHp - (char.hpMarked || 0)} / ${st.maxHp} &nbsp;|&nbsp; <strong>PF:</strong> ${char.stressMarked || 0} / ${st.maxStress} &nbsp;|&nbsp; <strong>PA Usados:</strong> ${char.armorMarked || 0} / ${st.maxArmor}</div>
+          <div><strong>Esperança:</strong> ${char.hope ?? 2} / ${st.maxHope} ${char.scars ? `(${char.scars} Cicatrizes)` : ""} &nbsp;|&nbsp; <strong>Ouro:</strong> ${g.punhados}P · ${g.bolsas}B · ${g.baus}Baú</div>
+          <div style="margin-top:6px"><strong>Arma Principal:</strong> ${st.wp ? `${esc(st.wp.name)} (${char.proficiency || 1}${st.wp.damage} ${st.wp.dmgType}, ${st.wp.range})` : "Nenhuma"}</div>
+          ${st.ws ? `<div><strong>Arma Secundária:</strong> ${esc(st.ws.name)} (${char.proficiency || 1}${st.ws.damage} ${st.ws.dmgType})</div>` : ""}
+          <div><strong>Armadura:</strong> ${esc(st.armor.name)} (${st.armor.major}/${st.armor.severe} · ${st.armor.score} PA)</div>
+        </div>
+
+        <div class="print-box">
+          <h3>Experiências & Mochila</h3>
+          <div>${(char.experiences || []).map((e) => `• <strong>${esc(e.name)}</strong> (${fmtMod(e.value)})`).join("<br>")}</div>
+          <div style="margin-top:6px"><strong>Itens:</strong> ${(char.items || []).map((i) => `${esc(i.name)} (×${i.qty})`).join(", ") || "—"}</div>
+          ${char.inventory ? `<div style="margin-top:4px">${esc(char.inventory)}</div>` : ""}
+        </div>
+      </div>
+
+      <div class="print-box">
+        <h3>Habilidades (${esc(st.cls.name)} / ${esc(st.sub.name)} / ${esc(heritage)} / ${esc(st.comm.name)})</h3>
+        <div><strong>Esperança (${esc(st.cls.hopeFeature.name)}):</strong> ${esc(st.cls.hopeFeature.desc)}</div>
+        ${st.cls.classFeatures.map((f) => `<div><strong>${esc(f.name)}:</strong> ${esc(f.desc)}</div>`).join("")}
+        <div><strong>Subclasse (${esc(st.sub.name)}):</strong> ${esc(st.sub.fundamental)}</div>
+        <div><strong>Ancestralidade:</strong> ${esc(st.ancF1.name)} — ${esc(st.ancF1.desc)} | ${esc(st.ancF2.name)} — ${esc(st.ancF2.desc)}</div>
+        <div><strong>Comunidade (${esc(st.comm.feature.name)}):</strong> ${esc(st.comm.feature.desc)}</div>
+      </div>
+
+      <div class="print-box">
+        <h3>Cartas de Domínio Ativas (${hand.length}/5)</h3>
+        ${hand.map((c) => `<div style="margin-bottom:5px"><strong>${esc(c.name)}</strong> (${c.domain} Nv.${c.level} · Troca ${c.recall} PF${(char.cardTokens || {})[c.id] ? ` · Marcadores: ${char.cardTokens[c.id]}` : ""}): ${esc(c.desc)}</div>`).join("") || "Nenhuma carta na mão."}
+      </div>
+
+      ${(char.background || char.connections || char.notes) ? `
+      <div class="print-box">
+        <h3>História, Vínculos & Anotações</h3>
+        ${char.background ? `<div><strong>Origem:</strong> ${esc(char.background)}</div>` : ""}
+        ${char.connections ? `<div><strong>Vínculos:</strong> ${esc(char.connections)}</div>` : ""}
+        ${char.notes ? `<div><strong>Notas:</strong> ${esc(char.notes)}</div>` : ""}
+      </div>` : ""}
+    `;
+    window.print();
+  }
+
+  // =========================================================================
+  // BESTIÁRIO, AMBIENTES, TESOUROS & FEED NO MODO MESA / MESTRE
+  // =========================================================================
+  function openBestiaryModal(onAddEnemy) {
+    openModal(
+      `Bestiário Oficial (${(DATA.adversaries || []).length} Adversários)`,
+      `<div class="form-grid-2" style="margin-bottom:12px">
+        <input type="search" id="best-q" placeholder="Buscar adversário (ex: Zumbi, Dragão, Cultista)...">
+        <select id="best-tier">
+          <option value="all">Todos os Patamares (1–4)</option>
+          <option value="1">1º Patamar (Nv. 1)</option>
+          <option value="2">2º Patamar (Nv. 2–4)</option>
+          <option value="3">3º Patamar (Nv. 5–7)</option>
+          <option value="4">4º Patamar (Nv. 8–10)</option>
+        </select>
+      </div>
+      <div id="best-list" style="max-height:420px;overflow-y:auto"></div>`,
+      `<button class="btn btn-secondary" onclick="window.__closeModal()">Fechar</button>`
+    );
+
+    const renderList = () => {
+      const q = $("best-q").value.trim().toLowerCase();
+      const t = $("best-tier").value;
+      const list = (DATA.adversaries || []).filter((a) => {
+        if (t !== "all" && a.tier !== Number(t)) return false;
+        if (q && !`${a.name} ${a.type} ${a.atkName}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      $("best-list").innerHTML = list.slice(0, 50).map((a) => `
+        <div class="inv-item-row">
+          <div class="inv-item-info">
+            <strong>${esc(a.name)}</strong> <span class="badge badge-gold">P${a.tier} · ${esc(a.type)}</span>
+            <div class="small muted">Dif. ${a.difficulty} · Limiares ${esc(a.thresholds)} · ${a.hp} PV · ${a.stress} PF · ATQ ${esc(a.atkMod)} (${esc(a.atkDmg)})</div>
+          </div>
+          <button class="btn btn-primary btn-xs" data-pick-adv="${a.id}">+ Cena</button>
+        </div>`).join("") || `<p class="muted">Nenhum adversário encontrado.</p>`;
+
+      $("best-list").querySelectorAll("[data-pick-adv]").forEach((b) => b.addEventListener("click", () => {
+        const adv = DATA.adversaries.find((x) => x.id === b.dataset.pickAdv);
+        if (adv) onAddEnemy(adv);
+      }));
+    };
+    $("best-q").addEventListener("input", renderList);
+    $("best-tier").addEventListener("change", renderList);
+    renderList();
+  }
+
+  function openTreasureModal() {
+    const allTr = DATA.treasures || [];
+    openModal(
+      `Tesouros & Consumíveis Oficiais (${allTr.length})`,
+      `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn btn-primary btn-sm" id="btn-roll-item">🎲 Sortear Item Mágico</button>
+        <button class="btn btn-hope btn-sm" id="btn-roll-cons">🧪 Sortear Consumível</button>
+      </div>
+      <div id="tr-rolled-box" class="preview-box hidden" style="margin-top:0;margin-bottom:12px"></div>
+      <input type="search" id="tr-search" placeholder="Buscar no catálogo de tesouros..." style="margin-bottom:10px">
+      <div id="tr-list" style="max-height:320px;overflow-y:auto"></div>`,
+      `<button class="btn btn-secondary" onclick="window.__closeModal()">Fechar</button>`
+    );
+
+    const sendToChar = (tr) => {
+      const ch = getActiveChar() || state.characters[0];
+      if (!ch) { toast("Crie uma ficha primeiro para receber itens."); return; }
+      ch.items = ch.items || [];
+      ch.items.push({ id: uid(), name: tr.name, qty: 1, type: tr.kind === "Consumível" ? "Consumível" : "Tesouro", desc: tr.desc });
+      saveCharacter(ch, true);
+      toast(`"${tr.name}" enviado para a mochila de ${ch.name}!`);
+    };
+
+    const showRolled = (kind) => {
+      const pool = allTr.filter((x) => x.kind === kind);
+      if (!pool.length) return;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      playSound("hope");
+      const box = $("tr-rolled-box");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h4>✦ ${esc(pick.name)} <span class="badge">${esc(pick.kind)} #${pick.roll}</span></h4>
+          <button class="btn btn-gold-outline btn-xs" id="btn-send-rolled">+ Enviar p/ Mochila</button>
+        </div>
+        <p class="small" style="margin:4px 0 0">${esc(pick.desc)}</p>`;
+      $("btn-send-rolled").addEventListener("click", () => sendToChar(pick));
+    };
+
+    $("btn-roll-item").addEventListener("click", () => showRolled("Item"));
+    $("btn-roll-cons").addEventListener("click", () => showRolled("Consumível"));
+
+    const renderList = () => {
+      const q = $("tr-search").value.trim().toLowerCase();
+      const filtered = allTr.filter((x) => !q || `${x.name} ${x.desc} ${x.kind}`.toLowerCase().includes(q));
+      $("tr-list").innerHTML = filtered.slice(0, 40).map((t) => `
+        <div class="inv-item-row">
+          <div class="inv-item-info">
+            <strong>${esc(t.name)}</strong> <span class="badge">${esc(t.kind)}</span>
+            <div class="small muted">${esc(t.desc)}</div>
+          </div>
+          <button class="btn btn-ghost btn-xs" data-send-tr="${t.id}">+ Mochila</button>
+        </div>`).join("");
+      $("tr-list").querySelectorAll("[data-send-tr]").forEach((b) => b.addEventListener("click", () => {
+        const tr = allTr.find((x) => x.id === b.dataset.sendTr);
+        if (tr) sendToChar(tr);
+      }));
+    };
+    $("tr-search").addEventListener("input", renderList);
+    renderList();
+  }
+
   // =========================================================================
   // INICIALIZAÇÃO
   // =========================================================================
   function initApp() {
     initTheme();
+    initSound();
     loadLocalData();
     populateClassFilter();
 
