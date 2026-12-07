@@ -1,4 +1,4 @@
-// Daggerheart PWA — Integração Firebase (Google Auth + Firestore Sync Offline-First)
+// Daggerheart PWA — Integração Firebase (Google Auth + Firestore Sync + Mesa em Tempo Real)
 // Funciona com degradação graciosa total quando sem internet.
 
 (function () {
@@ -35,7 +35,6 @@
       auth = window.firebase.auth();
       db = window.firebase.firestore();
 
-      // Persistência offline nativa do Firestore (ignora erro se múltiplas abas)
       db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
       auth.onAuthStateChanged((user) => {
@@ -55,9 +54,7 @@
 
   function onAuthChange(callback) {
     authListeners.push(callback);
-    if (initialized) {
-      callback(currentUser);
-    }
+    if (initialized) callback(currentUser);
   }
 
   async function signInWithGoogle() {
@@ -73,7 +70,6 @@
       const result = await auth.signInWithPopup(provider);
       return result.user;
     } catch (err) {
-      // Fallback para mobile/PWA onde popups podem ser bloqueados
       if (
         err &&
         (err.code === "auth/popup-blocked" ||
@@ -95,6 +91,9 @@
     return currentUser;
   }
 
+  // =========================================================================
+  // BIBLIOTECA DE FICHAS DO USUÁRIO
+  // =========================================================================
   function collectionRef(uid) {
     return db.collection("users").doc(uid).collection("characters");
   }
@@ -127,7 +126,6 @@
     }
   }
 
-  // Sincronização bidirecional inteligente (vence a versão com updatedAt mais recente)
   async function syncAllCharacters(localList) {
     if (!isAvailable() || !currentUser || !navigator.onLine) {
       return { merged: localList, synced: false };
@@ -188,6 +186,107 @@
     }
   }
 
+  // =========================================================================
+  // MODO MESA / CAMPANHA COMPARTILHADA EM TEMPO REAL
+  // =========================================================================
+  function generateCampaignCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "DH-";
+    for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  async function createCampaign(name) {
+    if (!isAvailable() || !currentUser || !navigator.onLine) {
+      throw new Error("Entre com o Google e esteja online para criar uma mesa compartilhada.");
+    }
+    const code = generateCampaignCode();
+    const docData = {
+      code,
+      name: (name || "Nova Campanha").trim(),
+      gmUid: currentUser.uid,
+      gmName: currentUser.displayName || currentUser.email || "Mestre",
+      fearPool: 2,
+      countdowns: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    await db.collection("campaigns").doc(code).set(docData);
+    return docData;
+  }
+
+  async function getCampaign(code) {
+    if (!isAvailable() || !currentUser || !navigator.onLine) {
+      throw new Error("Entre com o Google e esteja online para entrar em uma mesa.");
+    }
+    const clean = String(code || "").trim().toUpperCase();
+    const snap = await db.collection("campaigns").doc(clean).get();
+    if (!snap.exists) throw new Error(`Mesa "${clean}" não encontrada.`);
+    return snap.data();
+  }
+
+  async function updateCampaignState(code, patch) {
+    if (!isAvailable() || !currentUser || !navigator.onLine) return false;
+    const clean = String(code || "").trim().toUpperCase();
+    await db.collection("campaigns").doc(clean).set(
+      Object.assign({}, patch, { updatedAt: Date.now() }),
+      { merge: true }
+    );
+    return true;
+  }
+
+  async function pushMemberStatus(code, memberPayload) {
+    if (!isAvailable() || !currentUser || !navigator.onLine || !code) return false;
+    try {
+      const clean = String(code).trim().toUpperCase();
+      const payload = Object.assign({}, JSON.parse(JSON.stringify(memberPayload)), {
+        uid: currentUser.uid,
+        playerName: currentUser.displayName || currentUser.email || "Jogador",
+        updatedAt: Date.now()
+      });
+      await db
+        .collection("campaigns")
+        .doc(clean)
+        .collection("members")
+        .doc(currentUser.uid)
+        .set(payload, { merge: true });
+      return true;
+    } catch (err) {
+      console.warn("[Firebase] Erro ao enviar status à mesa:", err);
+      return false;
+    }
+  }
+
+  async function removeMemberFromCampaign(code) {
+    if (!isAvailable() || !currentUser || !navigator.onLine || !code) return;
+    const clean = String(code).trim().toUpperCase();
+    try {
+      await db.collection("campaigns").doc(clean).collection("members").doc(currentUser.uid).delete();
+    } catch (_) {}
+  }
+
+  function subscribeCampaign(code, onCampaignUpdate, onMembersUpdate) {
+    if (!isAvailable() || !currentUser || !code) return () => {};
+    const clean = String(code).trim().toUpperCase();
+    const unsub1 = db.collection("campaigns").doc(clean).onSnapshot(
+      (doc) => onCampaignUpdate(doc.exists ? doc.data() : null),
+      (err) => console.warn("[Campaign listener]", err)
+    );
+    const unsub2 = db.collection("campaigns").doc(clean).collection("members").onSnapshot(
+      (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push(d.data()));
+        list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        onMembersUpdate(list);
+      },
+      (err) => console.warn("[Members listener]", err)
+    );
+    return () => {
+      try { unsub1(); } catch (_) {}
+      try { unsub2(); } catch (_) {}
+    };
+  }
+
   window.DH_FIREBASE = {
     init,
     isAvailable,
@@ -197,6 +296,12 @@
     getUser,
     saveCharacter,
     deleteCharacter,
-    syncAllCharacters
+    syncAllCharacters,
+    createCampaign,
+    getCampaign,
+    updateCampaignState,
+    pushMemberStatus,
+    removeMemberFromCampaign,
+    subscribeCampaign
   };
 })();
