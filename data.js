@@ -1,6 +1,6 @@
 // Daggerheart PT-BR (Jambô Editora) — Base de Dados Oficial Completa (100% Offline)
 window.DH_DATA = {
-  "version": "2.1.0-ptbr",
+  "version": "2.2.0-ptbr",
   "attributes": [
     {
       "key": "agilidade",
@@ -7765,7 +7765,29 @@ window.DH_DATA = {
       "type": "Exploração",
       "difficulty": "11",
       "impulses": "atrair os curiosos, ecoar o passado",
-      "desc": "Um antigo bosque druídico abandonado e retomado pela natureza."
+      "desc": "Um antigo bosque druídico abandonado e retomado pela natureza.",
+      "features": [
+        {
+          "name": "Ermo",
+          "kind": "Passiva",
+          "desc": "houve uma batalha aqui. Um personagem pode fazer um teste de Instinto para identificar evidências da luta. Sucesso com Esperança revela todas as três informações abaixo. Sucesso com Medo revela duas. Se falhar, o personagem pode marcar 1 PF para descobrir uma das informações ou r"
+        },
+        {
+          "name": "Profanador",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para invocar um elemental menor do caos, atraído pelos ecos de discórdia e violência. Ele surge distante de um personagem à sua escolha e é posto em foco imediatamente. De que cor a grama fica quando o elemental surge? Como o caos distorce os insetos e outro"
+        },
+        {
+          "name": "Boas-vindas",
+          "kind": "Ação",
+          "desc": "uma dríade jovem, dois soldados silvestres e um número de entes menores igual ao número de personagens surgem para enfrentar o grupo de intrusos. Oque estes guardiões estão escondendo? Será que o grupo poderia enfrentar alguma outra ameaça à ﬂ oresta para acalmar a dríade?"
+        },
+        {
+          "name": "Espinhos",
+          "kind": "Ação",
+          "desc": "escolha um ponto no bosque. Todos os alvos muito próximos deste ponto devem passar em um teste de reação de Agilidade, ou sofrem 1d8+3 pontos de dano físico e ficam Imobilizados pelas vinhas com espinhos. Criaturas Imobilizadas podem ser libertadas com sucesso em um teste de Acui"
+        }
+      ]
     },
     {
       "id": "env_02",
@@ -7774,7 +7796,24 @@ window.DH_DATA = {
       "type": "Travessia",
       "difficulty": "12",
       "impulses": "atirar despreparados às rochas, atrair pessoas com",
-      "desc": "Um penhasco rochoso e íngreme, alto o suficiente para oferecer perigo."
+      "desc": "Um penhasco rochoso e íngreme, alto o suficiente para oferecer perigo.",
+      "features": [
+        {
+          "name": "Abandonados",
+          "kind": "Passiva",
+          "desc": "aventureiros que estiveram aqui antes deixaram para trás grandes bastões de metal usados por alpinistas para escalar. Se um personagem usando esses bastões falhar em um teste para escalar, ele pode marcar 1 Ponto de Fadiga para evitar aumentar a Contagem. Oque o formato e materia"
+        },
+        {
+          "name": "Escalada",
+          "kind": "Passiva",
+          "desc": "escalar o penhasco é uma Contagem de Progresso (12), que diminui de acordo com critérios abaixo sempre que os personagens fizerem testes para escalar: • Sucesso crítico: diminua em 3 • Sucesso com Esperança: diminua em 2 • Sucesso com Medo: diminua em 1 • Falha com Esperança: não"
+        },
+        {
+          "name": "Queda",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para fazer com que um personagem perca a firmeza das mãos e despenque do penhasco. Se ele não for salvo na próxima ação, cairá ao chão e acrescentará 2 à Contagem. Opersonagem que caiu sofre 1d12 pontos de dano físico se o contador estiver entre 8 e 12, 2d12"
+        }
+      ]
     },
     {
       "id": "env_03",
@@ -7783,7 +7822,19 @@ window.DH_DATA = {
       "type": "Evento",
       "difficulty": "especial",
       "impulses": "agrupar-se, escapar, proteger os mais vulneráveis",
-      "desc": "Uma emboscada feita pelo grupo a fim de surpreender um adversário."
+      "desc": "Uma emboscada feita pelo grupo a fim de surpreender um adversário.",
+      "features": [
+        {
+          "name": "Relativa",
+          "kind": "Passiva",
+          "desc": "a Dificuldade deste ambiente é igual à do adversário com a Dificuldade mais alta. Qual adversário estaria menos preparado? Equal estaria mais preparado?"
+        },
+        {
+          "name": "Vieram?",
+          "kind": "Reação",
+          "desc": "quando um personagem iniciar a emboscada aos adversários desprevenidos, você perde 2 Pontos de Medo e o primeiro teste de ataque feito por um personagem recebe vantagem. Oque os adversários estavam fazendo quando a emboscada"
+        }
+      ]
     },
     {
       "id": "env_04",
@@ -7792,7 +7843,19 @@ window.DH_DATA = {
       "type": "Evento",
       "difficulty": "especial",
       "impulses": "dividir, cercar, subjugar",
-      "desc": "Uma emboscada feita para pegar o grupo desprevenido."
+      "desc": "Uma emboscada feita para pegar o grupo desprevenido.",
+      "features": [
+        {
+          "name": "Relativa",
+          "kind": "Passiva",
+          "desc": "a Dificuldade deste ambiente é igual à do adversário com a Dificuldade mais alta. Quem dá o sinal para a emboscada? Oque torna essa liderança evidente?"
+        },
+        {
+          "name": "Surpresa!",
+          "kind": "Ação",
+          "desc": "os responsáveis pela emboscada se revelam ao grupo. Receba 2 Pontos de Medo e ponha um dos adversários da emboscada em foco imediatamente. Oque esses adversários desejam do grupo? Como suas táticas de emboscada reﬂ etem esse desejo?"
+        }
+      ]
     },
     {
       "id": "env_05",
@@ -7801,7 +7864,34 @@ window.DH_DATA = {
       "type": "Social",
       "difficulty": "12",
       "impulses": "levar os desesperados à ruína, lucrar com esperanças vãs",
-      "desc": "Uma pequena cidade na fronteira de uma nação ou região, próxima"
+      "desc": "Uma pequena cidade na fronteira de uma nação ou região, próxima",
+      "features": [
+        {
+          "name": "Rivais",
+          "kind": "Passiva",
+          "desc": "outro grupo está por aqui, buscando os mesmos tesouros ou pistas que os personagens. Quem tem uma conexão com algum dos aventureiros rivais? Ele se aproxima dos rivais primeiro ou espera que se aproximem antes?"
+        },
+        {
+          "name": "Rumores",
+          "kind": "Passiva",
+          "desc": "boatos são a moeda mais ligeira no reino. Um personagem pode fazer perguntas sobre grandes eventos com um teste de Presença. Oque ele descobre depende do resultado, seguindo os critérios abaixo. • Sucesso crítico: descobre dois grandes eventos. Opersonagem pode fazer uma pergunta"
+        },
+        {
+          "name": "Quebrada",
+          "kind": "Passiva",
+          "desc": "uma sociedade de aventureiros possui uma sede nesta cidade, onde heróis podem trocar histórias de glória e rumores, além de beber pensando em sucessos imaginados e tramas contra rivais. Do que o grupo se gaba nesse lugar? Quais dessas histórias são verdade?"
+        },
+        {
+          "name": "Loja",
+          "kind": "Ação",
+          "desc": "o grupo presencia agentes de um grupo criminoso local tentando intimidar o dono de uma loja. Que tipo de problemas seriam causados por uma intervenção dos personagens?"
+        },
+        {
+          "name": "Errada",
+          "kind": "Reação",
+          "desc": "durante a noite, quando o grupo estiver sozinho em um beco, você pode gastar 1 Ponto de Medo para introduzir um grupo de ladrões tentando roubá-lo. Os ladrões surgem Próximos de um personagem à sua escolha e são: um brigão do Punhal Escarpado, um número de ladrões do Punhal Escar"
+        }
+      ]
     },
     {
       "id": "env_06",
@@ -7810,16 +7900,44 @@ window.DH_DATA = {
       "type": "Travessia",
       "difficulty": "10",
       "impulses": "arrastar despreparados, cruzar bancos de areia,",
-      "desc": "Um rio de águas velozes, sem ponte para travessia, e profundo"
+      "desc": "Um rio de águas velozes, sem ponte para travessia, e profundo",
+      "features": []
     },
     {
       "id": "env_07",
-      "name": "Ta Verna Local",
+      "name": "Manacial Raivoso Localidade Estratégica Ta Verna Local",
       "tier": 1,
       "type": "Social",
       "difficulty": "10",
       "impulses": "dar oportunidades aos aventureiros, juntar a comunidade",
-      "desc": "Uma taverna muito animada que serve de local de encontro na cidade."
+      "desc": "Uma taverna muito animada que serve de local de encontro na cidade.",
+      "features": [
+        {
+          "name": "Refeição",
+          "kind": "Passiva",
+          "desc": "um personagem pode fazer uma performance para os convivas com um teste de Presença. Se passar, o personagem recebe 1d4 punhados de ouro (2d4 em caso de sucesso crítico). Se falhar, marca 1 Ponto de Fadiga. Qual performance você vai apresentar? Oque ela significa para você? Quando"
+        },
+        {
+          "name": "Cidade?",
+          "kind": "Passiva",
+          "desc": "um personagem pode perguntar ao taverneiro, aos funcionários ou aos clientes sobre eventos locais, rumores e possíveis trabalhos fazendo um teste de Presença. Se passar, ele pode descobrir dois detalhes abaixo (à escolha do jogador), ou três se teve um sucesso crítico. Se falhar,"
+        },
+        {
+          "name": "Bar!",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para começar uma briga na taverna. Se um personagem tentar se mover durante a briga, deve passar em um teste de Agilidade ou Presença para não sofrer 1d6+2 pontos de dano físico, causados por um soco ou objeto aleatório. Um personagem pode tentar ativar esta"
+        },
+        {
+          "name": "Misteriosa",
+          "kind": "Ação",
+          "desc": "revele um estranho que esconde sua identidade, oculto em alguma mesa nas sombras. Oque a figura deseja? Qual a impressão que ela tem dos personagens? Que maneirismos ou acessórios ela possui?"
+        },
+        {
+          "name": "Pedaço",
+          "kind": "Ação",
+          "desc": "apresente um NPC importante que deseja contratar os aventureiros para algo relacionado à origem de um dos personagens."
+        }
+      ]
     },
     {
       "id": "env_08",
@@ -7828,7 +7946,29 @@ window.DH_DATA = {
       "type": "Social",
       "difficulty": "10",
       "impulses": "comprar barato e vender caro, instigar e atrair com",
-      "desc": "Ocoração econômico de um assentamento, com artesãos locais,"
+      "desc": "Ocoração econômico de um assentamento, com artesãos locais,",
+      "features": [
+        {
+          "name": "Balança",
+          "kind": "Passiva",
+          "desc": "personagens podem receber vantagem em um teste de Presença se oferecerem um punhado de ouro como parte da interação. Qualquer moeda é aceita ou apenas a moeda local? Quão indiscretos são os personagens quando oferecem esse suborno?"
+        },
+        {
+          "name": "Leves",
+          "kind": "Ação",
+          "desc": "um ladrão tenta roubar algo de um dos personagens, este deve passar em um teste de Instinto para perceber o ladrão ou perde um item à escolha do mestre, enquanto o ladrão foge para um ponto em alcance Próximo. Para recuperar o item perdido, os jogadores precisam completar uma Con"
+        },
+        {
+          "name": "Inesperada",
+          "kind": "Ação",
+          "desc": "revele aos personagens que um dos comerciantes tem algo que eles desejam ou necessitam, como comida de sua terra natal, um livro raro, componentes mágicos, um mapa do tesouro duvidoso ou uma chave mágica. Que coisa mais valiosa que ouro o mercador pedirá em troca disso?"
+        },
+        {
+          "name": "Levado pela multidão",
+          "kind": "Reação",
+          "desc": "quando um personagem se separar do grupo, a multidão se move, o isolando dos companheiros. Para onde os movimentos da multidão irão levar o personagem? Como ele se sente estando sozinho, mas rodeado de gente? ASCENÇÃO ÍNGREME TAVERNA LOCAL 245Capítulo 4: Fichas dos Ambientes"
+        }
+      ]
     },
     {
       "id": "env_09",
@@ -7837,7 +7977,29 @@ window.DH_DATA = {
       "type": "Exploração",
       "difficulty": "14",
       "impulses": "desorientar e confundir, replicar calamidades",
-      "desc": "Uma cidade abandonada e assombrada por espíritos de eras passadas."
+      "desc": "Uma cidade abandonada e assombrada por espíritos de eras passadas.",
+      "features": [
+        {
+          "name": "Oculto",
+          "kind": "Passiva",
+          "desc": "a cidade esconde incontáveis mistérios a serem desvendados. Um personagem que busque informação sobre a cidade pode fazer um teste de Instinto ou Conhecimento para aprender sobre o local e descobrir tesouros (possivelmente assombrados). • Sucesso crítico: recebe informações valio"
+        },
+        {
+          "name": "Fantasmagórica",
+          "kind": "Passiva",
+          "desc": "adversários que surgem aqui possuem forma fantasmagórica. Eles têm resistência a dano físico e podem marcar 1 Ponto de Fadiga para se moverem até um ponto em alcance Próximo atravessando objetos sólidos. Quais feridas em suas formas físicas foram as causas de suas mortes? Quais p"
+        },
+        {
+          "name": "Calamidade",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para manifestar o eco de um desastre passado que assolou a cidade. Ative uma Contagem de Progresso (5) enquanto o desastre é repetido ao redor dos personagens. Para completar a contagem e escapar da catástrofe, os personagens devem superar desafios como incê"
+        },
+        {
+          "name": "Saída",
+          "kind": "Ação",
+          "desc": "fantasmas de eras anteriores manifestam cenas de seu tempo, como um festival de rua, uma revolução ou um assalto. Essas assombrações alteram a aparência da cidade ao redor dos personagens, bloqueando o caminho atrás deles, forçando um desvio ou impondo desafios, como confundi-los"
+        }
+      ]
     },
     {
       "id": "env_10",
@@ -7846,16 +8008,65 @@ window.DH_DATA = {
       "type": "Travessia",
       "difficulty": "15",
       "impulses": "cobrar um preço alto em energia e suprimentos, revelar",
-      "desc": "Picos rochosos que atravessam as nuvens com caminhos e"
+      "desc": "Picos rochosos que atravessam as nuvens com caminhos e",
+      "features": [
+        {
+          "name": "Místicos",
+          "kind": "Passiva",
+          "desc": "marcações grandes foram feitas na face da montanha. Um personagem com origem ou Experiências relevantes pode identificá-las como magia climática, que aumenta o poder dos ventos gélidos. Este personagem deve passar em um teste de Conhecimento para relembrar informações sobre os sí"
+        },
+        {
+          "name": "Avalanche",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para castigar a montanha com uma torrente gelada, provocando uma avalanche. Todos os personagens no caminho devem passar em um teste de reação de Agilidade ou Força, ou serão soterrados e arrastados montanha abaixo. Quem falhar é empurrado montanha abaixo at"
+        },
+        {
+          "name": "Rapina",
+          "kind": "Reação",
+          "desc": "se os personagens adentrarem o território de caça das aves de rapina, duas águas-gigantes surgem muito distantes de um personagem à escolha do mestre, que é identificado como uma provável presa. Quando foi a última vez que as águias encontraram presas? Elas têm filhotes ou ovos e"
+        },
+        {
+          "name": "Gélidos",
+          "kind": "Reação",
+          "desc": "Contagem (ciclo 4). Quando os personagens entram na passagem montanhosa, ative a contagem. Quando ela terminar, todos os personagens na passagem precisam passar em um teste de reação de Força ou devem marcar 1 PF. Um personagem vestindo roupas apropriadas ao frio extremo recebe v"
+        }
+      ]
     },
     {
       "id": "env_11",
-      "name": "Ritual de Cul Tistas",
+      "name": "Cidade Assombrada Passagem Montanhosa Ritual de Cul Tistas",
       "tier": 2,
       "type": "Evento",
       "difficulty": "14",
       "impulses": "profanar a terra, unir o Plano Mortal aos Círculos Inferiores",
-      "desc": "Um culto dos Deuses Caídos que se reúne ao redor do símbolo de"
+      "desc": "Um culto dos Deuses Caídos que se reúne ao redor do símbolo de",
+      "features": [
+        {
+          "name": "Profano",
+          "kind": "Passiva",
+          "desc": "cultistas dedicaram este lugar aos Deuses Caídos e sua influência profana se manifesta aqui. Reduza o Dado de Esperança dos personagens para 1d10 enquanto estiverem neste ambiente. Aprofanação pode ser removida com uma Contagem de Progresso (6). Como os personagens notam que há a"
+        },
+        {
+          "name": "Blasfemo",
+          "kind": "Ação",
+          "desc": "parte do poder do ritual é direcionada para que um membro do culto lute contra os invasores. Escolha um adversário para que seja Imbuído com magia terrível até o fim da cena ou até que seja derrotado. Um adversário Imbuído é posto em foco imediatamente e recebe um dos seguintes b"
+        },
+        {
+          "name": "Inclemente (2)",
+          "kind": "Passiva",
+          "desc": "este adversário pode ser posto em foco até 2 vezes por turno do mestre. Gaste Pontos de Medo normalmente para colocá-lo em foco. Como a aparência do inimigo muda? Quais medos são relembrados com seus golpes?"
+        },
+        {
+          "name": "Ritual",
+          "kind": "Reação",
+          "desc": "se o líder do ritual for vítima de um ataque ou feitiço, um aliado muito próximo pode marcar 1 Ponto de Fadiga para tornar-se a vítima no seu lugar. Qual será a sensação de ver tamanha devoção em sua busca por medo e dominação?"
+        },
+        {
+          "name": "Invocação",
+          "kind": "Reação",
+          "desc": "Contagem (6). Quando os personagens entram na cena ou quando o culto inicia seu ritual de invocação demoníaca, ative a contagem. Escolha um adversário para liderar o ritual. Acontagem diminui sempre que um personagem fizer uma rolagem com Medo. Quando ela terminar, invoque um dem"
+        }
+      ]
     },
     {
       "id": "env_12",
@@ -7864,7 +8075,29 @@ window.DH_DATA = {
       "type": "Social",
       "difficulty": "13",
       "impulses": "ajudar e socorrer os fiéis, conectar o Plano Mortal",
-      "desc": "Um templo movimentado e bem-cuidado, que oferece curas e"
+      "desc": "Um templo movimentado e bem-cuidado, que oferece curas e",
+      "features": [
+        {
+          "name": "Cura",
+          "kind": "Passiva",
+          "desc": "um personagem que descanse no templo recupera automaticamente todos os Pontos de Vida. Qual o cheiro do incenso daqui? Acólitos cantam que tipo de música?"
+        },
+        {
+          "name": "Divina",
+          "kind": "Passiva",
+          "desc": "um personagem que reze para uma divindade enquanto estiver no templo pode fazer um teste de Instinto para receber respostas. Se o deus de suas súplicas não for bem-vindo no templo, o teste sofre desvantagem. • Sucesso crítico: o personagem recebe informações claras. Além disso, r"
+        },
+        {
+          "name": "Inquebrantável",
+          "kind": "Reação",
+          "desc": "uma vez por cena, cada personagem pode marcar 1 Ponto de Fadiga para transformar uma rolagem com Medo numa rolagem com Esperança. Quais emoções ou memórias vêm à tona quando o medo surge?"
+        },
+        {
+          "name": "Divina",
+          "kind": "Reação",
+          "desc": "se os personagens forem intrusos no templo, tenham blasfemado ou ofendido o clero, você pode gastar 1 Ponto de Medo para invocar um serafim supremo e 1d4 guardas armados Próximos do sacerdote superior para que sua vontade seja cumprida. Quais símbolos ou ícones indicam que são ag"
+        }
+      ]
     },
     {
       "id": "env_13",
@@ -7873,7 +8106,29 @@ window.DH_DATA = {
       "type": "Evento",
       "difficulty": "17",
       "impulses": "criar tensão, eliminar a vontade de lutar, quebrar a muralha",
-      "desc": "Um cerco ativo com atacantes tentando entrar num castelo fortificado."
+      "desc": "Um cerco ativo com atacantes tentando entrar num castelo fortificado.",
+      "features": [
+        {
+          "name": "Secreta",
+          "kind": "Passiva",
+          "desc": "um personagem pode encontrar ou se recordar de uma passagem secreta para o castelo com sucesso em um teste de Instinto ou Conhecimento. Como eles conseguem entrar sem revelar o caminho às forças de ataque? Há algum dos defensores protegendo essa entrada?"
+        },
+        {
+          "name": "Cerco (mudança de ambiente)",
+          "kind": "Ação",
+          "desc": "Contagem de Consequência (6). As forças de ataque usam uma arma de cerco para eliminar as fortificações do castelo. Ative a contagem quando iniciar o cerco (para um cerco prolongado, use uma contagem de longo prazo). Quando a contagem terminar, as fortificações são quebradas e os"
+        },
+        {
+          "name": "Reforços!",
+          "kind": "Ação",
+          "desc": "invoque os reforços: um cavaleiro do reino, uma quantidade de lacaios de 3º patamar equivalente ao número de personagens e dois adversários à sua escolha surgem Distantes de um personagem à sua escolha. Ocavaleiro do reino é imediatamente posto em foco. Quem eles irão atacar prim"
+        },
+        {
+          "name": "Indireto",
+          "kind": "Reação",
+          "desc": "quando um adversário for derrotado, você pode gastar 1 Ponto de Medo para fazer o ataque de uma arma de cerco atingir um ponto do campo de batalha. Alvos muito próximos do ponto devem fazer um teste de reação de Agilidade. • Quem falhar sofre 3d8+3 pontos de dano físico ou mágico"
+        }
+      ]
     },
     {
       "id": "env_14",
@@ -7882,16 +8137,65 @@ window.DH_DATA = {
       "type": "Evento",
       "difficulty": "17",
       "impulses": "derramar sangue por ganância e glória, tomar pessoas,",
-      "desc": "Um combate massivo entre dois grupos de combatentes armados."
+      "desc": "Um combate massivo entre dois grupos de combatentes armados.",
+      "features": [
+        {
+          "name": "Aço",
+          "kind": "Passiva",
+          "desc": "atravessar o campo de batalha durante um combate ativo é extremamente perigoso. Um personagem deve passar em um teste de Agilidade para se mover, e pode ir apenas até alcance Próximo se passar. Se um adversário estiver corpo a corpo, o personagem deve marcar 1 Ponto de Fadiga par"
+        },
+        {
+          "name": "Guerra",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para fazer o mago de um dos lados usar uma magia de destruição em larga escala. Escolha um ponto Muito distante do mago no campo de batalha. Todos os alvos Próximos deste ponto devem fazer um teste de reação de Agilidade. Quem falhar sofre 3d12+8 pontos de d"
+        },
+        {
+          "name": "Reforços!",
+          "kind": "Ação",
+          "desc": "invoque os reforços: um cavaleiro do reino, uma quantidade de lacaios de 3º patamar equivalente ao número de personagens e dois adversários à sua escolha surgem Distantes de um personagem à sua escolha. Ocavaleiro do reino é imediatamente posto em foco. Quem eles irão atacar prim"
+        },
+        {
+          "name": "Pilhar",
+          "kind": "Ação",
+          "desc": "as forças atacantes intensificam o ataque ao começar incêndios, roubar objetos valiosos, sequestrar pessoas importantes e matar a população. Oque é valioso por aqui? Quem é mais vulnerável? CERCO AO CASTELO"
+        }
+      ]
     },
     {
       "id": "env_15",
-      "name": "Coração Ardente da Floresta",
+      "name": "Cerco Ao Castelo Batalha Campal Coração Ardente da Floresta",
       "tier": 3,
       "type": "Exploração",
       "difficulty": "16",
       "impulses": "corromper as matas, criar um ritmo estranho a ser",
-      "desc": "Cinzas azuladas preenchem o ar ao redor de uma imensa árvore"
+      "desc": "Cinzas azuladas preenchem o ar ao redor de uma imensa árvore",
+      "features": [
+        {
+          "name": "Índigo",
+          "kind": "Passiva",
+          "desc": "personagens que se aproximem da árvore central podem fazer um teste de Conhecimento para tentar identificar a magia que consome este ambiente. • Em caso de sucesso: descobrem três dos detalhes abaixo. Em um sucesso com Medo, descobrem dois. • Em caso de falha: devem marcar 1 Pont"
+        },
+        {
+          "name": "Caótica",
+          "kind": "Passiva",
+          "desc": "quando um personagem fizer um teste de conjuração, ele deve rolar dois Dados de Medo e ficar com o resultado mais alto. Como é a sensação de fazer magia neste local tocado pelo caos? Oque você acha que aconteceria se você perdesse o controle do feitiço?"
+        },
+        {
+          "name": "Carvão",
+          "kind": "Ação",
+          "desc": "animais distorcidos, envoltos em chamas azuladas, surgem em um ponto à sua escolha. Todos os alvos Próximos deste ponto devem fazer um teste de reação de Agilidade. Quem falhar sofre 3d12+3 pontos de dano físico. Quem passar sofre metade do dano. Estes são animais reais consumido"
+        },
+        {
+          "name": "Constritoras",
+          "kind": "Ação",
+          "desc": "vinhas repletas de espinhos surgem do meio da vegetação rasteira para agarrar os personagens. Um alvo deve passar em um teste de reação de Agilidade ou fica Imobilizado e Vulnerável até que se liberte com sucesso em um teste de Acuidade ou Força, eliminando as duas condições (ou "
+        },
+        {
+          "name": "Sufocantes",
+          "kind": "Reação",
+          "desc": "Contagem (ciclo ). Quando o grupo adentrar o coração ardente da floresta, ative a contagem. Quando ela terminar, todos os personagens devem fazer um teste de reação de Força ou Instinto. Quem falhar sofre 4d6+5 pontos de dano físico direto. Quem passar sofre metade do dano. Másc"
+        }
+      ]
     },
     {
       "id": "env_16",
@@ -7900,7 +8204,34 @@ window.DH_DATA = {
       "type": "Social",
       "difficulty": "20",
       "impulses": "justificar e perpetuar o poder do império, seduzir rivais",
-      "desc": "Omajestoso domínio de um império poderoso, ricamente decorado"
+      "desc": "Omajestoso domínio de um império poderoso, ricamente decorado",
+      "features": [
+        {
+          "name": "Império",
+          "kind": "Passiva",
+          "desc": "personagens que estiverem na corte imperial sofrem desvantagem em testes de Presença para ações que não se encaixem no modo de vida do império ou que não sejam em apoio à dominância imperial. Como a linguagem é usada para dificultar a discussão de formas alternativas de vida? Qua"
+        },
+        {
+          "name": "Rivais",
+          "kind": "Passiva",
+          "desc": "os personagens podem encontrar súditos do império, vassalos e suplicantes na corte. Todos desejam privilégios, proximidade ao poder, trocar favores por lealdade e posições acima dos outros. Alguns podem estar desesperados a prejudicar seus rivais, enquanto outros podem estar aber"
+        },
+        {
+          "name": "Imperial",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para reduzir uma Contagem de longo prazo relacionada à agenda imperial em 1d4. Se isso encerrar a contagem, uma proclamação relevante à agenda é feita na corte e o plano é executado. Que tipo de demonstração de poder ou transferência de riquezas é necessária"
+        },
+        {
+          "name": "Imperial",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para dar a um personagem uma oportunidade de ouro, ou ofereça a resolução de um de seus objetivos principais em troca de obediência e suporte ao império. Oalvo deve fazer um teste de reação de Presença. Se falhar, deve marcar todos os seus PF ou aceitar a of"
+        },
+        {
+          "name": "Cantos",
+          "kind": "Reação",
+          "desc": "se rolar com Medo, você pode gastar 1 Ponto de Medo para fazer com que alguém leal ao império escute conversas de traição na corte. Um personagem deve passar em um teste de reação de Instinto para perceber que o grupo foi ouvido e tentar interceptar a testemunha antes dela o expo"
+        }
+      ]
     },
     {
       "id": "env_17",
@@ -7909,16 +8240,75 @@ window.DH_DATA = {
       "type": "Exploração",
       "difficulty": "19",
       "impulses": "confundir intrusos, liberar uma onda de mortos-vivos,",
-      "desc": "Uma cripta empoeirada com uma biblioteca, corredores confusos e"
+      "desc": "Uma cripta empoeirada com uma biblioteca, corredores confusos e",
+      "features": [
+        {
+          "name": "Vivos",
+          "kind": "Passiva",
+          "desc": "uma habilidade ou ação que recupere PV requer o gasto de 1 Ponto de Esperança para funcionar. Se já for algo exigido pela habilidade, o personagem deve gastar 1 Ponto de Esperança adicional. Qual a sensação de tentar se curar no que parece ser a antítese da vida?"
+        },
+        {
+          "name": "Conhecimento",
+          "kind": "Passiva",
+          "desc": "um personagem pode investigar a biblioteca e o laboratório e fazer um teste de Conhecimento para descobrir informações sobre magia arcana, história local e os planos do necromante. Quais os títulos dos tomos? Quais os projetos do necromante e o que eles dizem sobre seus planos?"
+        },
+        {
+          "name": "Morte",
+          "kind": "Ação",
+          "desc": "uma vez por cena, role 1d4. Todos os mortos-vivos Distantes do necromante podem recuperar uma quantidade de PV e PF iguais ao resultado do dado. Cada criatura decide como esse número é divido entre seus pontos. Como esse vigor renovado se manifesta? Eles parecem mais vivos ou, pa"
+        },
+        {
+          "name": "Ossos",
+          "kind": "Ação",
+          "desc": "todos os alvos Próximos de um ponto escolhido no ambiente devem passar em um teste de reação de Agilidade ou sofrem 4d8+8 pontos de dano físico causado por estilhaços de esqueletos lançados por explosões do ossuário. Como é a arquitetura destruída? Que ossos se prendem à armadura"
+        },
+        {
+          "name": "Aparecer!",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para invocar ou 1d6 zumbis decompostos, ou dois zumbis aperfeiçoados, ou uma legião de zumbis, que surgem Próximos de um personagem à sua escolha. Quem eram essas pessoas antes de virarem peões do necromante? Quais vestígios de suas vidas passadas podem ser "
+        }
+      ]
     },
     {
       "id": "env_18",
-      "name": "Usurpação Divina",
+      "name": "Ossuário do Necromante Usurpação Divina",
       "tier": 4,
       "type": "Evento",
       "difficulty": "20",
       "impulses": "coletar poder, inspirar temor, silenciar dissidentes",
-      "desc": "Um ritual massivo projetado para derrubar os portões da Graça"
+      "desc": "Um ritual massivo projetado para derrubar os portões da Graça",
+      "features": [
+        {
+          "name": "Divina",
+          "kind": "Passiva",
+          "desc": "quando um personagem rolar um sucesso crítico, ele pode gastar 2 Pontos de Esperança para restaurar uma habilidade de uso limitado (como “uma vez por descanso” ou “uma vez por sessão”). Qual divindade o favorece enquanto você luta contra a usurpação? Como essa energia renovada re"
+        },
+        {
+          "name": "Final",
+          "kind": "Passiva",
+          "desc": "quando o ambiente for posto em foco pela primeira vez, escolha um adversário como o usurpador que está tentando tomar o lugar dos deuses. Ative uma Contagem de longo prazo (8) enquanto o usurpador prepara todas as partes do ritual. Quando a contagem terminar, ponha o ambiente em "
+        },
+        {
+          "name": "Profana",
+          "kind": "Ação",
+          "desc": "gaste 2 Pontos de Medo para invocar 1d4+2 pelotões caídos, que surgem Próximos do usurpador para auxiliálo no cerco divino. Ponha os pelotões em foco imediatamente para usar a ação Ataque em Grupo. Aqual Deus Caído esses pelotões servem? Qual é o deus cuja carne eles desejam devo"
+        },
+        {
+          "name": "Deicídio",
+          "kind": "Ação",
+          "desc": "se a Contagem de Cerco Divino (veja Início do Fim) tiver terminado, você pode gastar 3 Pontos de Medo para descrever o usurpador assassinando uma divindade da Graça Superior, absorvendo seu poder e ficando mais forte. Ousurpador recupera 2 Pontos de Vida. Escolha entre aumentar a"
+        },
+        {
+          "name": "Ritual",
+          "kind": "Reação",
+          "desc": "se falhar com Medo contra o usurpador, o personagem deve marcar 1d4 Pontos de Fadiga graças à retaliação mágica. Quais visões de falhas antigas o atormentam quando seus esforços são em vão? Essas memórias são distorcidas pelo usurpador?"
+        },
+        {
+          "name": "Fim",
+          "kind": "Reação",
+          "desc": "quando a contagem de longo prazo da Preparação Final termina, o usurpador começa a atacar os portões da Graça Superior. Ative a Contagem de Cerco Divino (10). Ponha o usurpador em foco e descreva seu ataque, subtraindo 1 da contagem. Se o usurpador sofrer dano maior ou superior, "
+        }
+      ]
     },
     {
       "id": "env_19",
@@ -7927,7 +8317,34 @@ window.DH_DATA = {
       "type": "Travessia",
       "difficulty": "20",
       "impulses": "aniquilar certezas, consumir poder, desafiar a lógica",
-      "desc": "Espaço sobrenatural, onde leis da realidade são instáveis e perigosas."
+      "desc": "Espaço sobrenatural, onde leis da realidade são instáveis e perigosas.",
+      "features": [
+        {
+          "name": "Impossível",
+          "kind": "Passiva",
+          "desc": "acima é abaixo, abaixo é à direita, à direita é rumo às estrelas. Aprópria gravidade e suas direções estão em constante mudança, e quaisquer tentativas de se mover através deste reino é uma odisseia que exige uma Contagem de Progresso (8). Se falhar, o personagem deve marcar 1 Po"
+        },
+        {
+          "name": "Desfazer",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para forçar um personagem a fazer um teste de reação de Força. Se falhar, sofre 4d10 pontos de dano mágico direto. Se passar, deve marcar 1 PF. Quais outros mundos você vislumbra enquanto este lugar o desfaz? Quais traços de sua personalidade este lugar está"
+        },
+        {
+          "name": "É",
+          "kind": "Ação",
+          "desc": "Contagem (ciclo 1d4). Ative a contagem regressiva. Quando ela terminar, todos os personagens devem passar em um teste de reação de Presença, ou seu atributo mais alto é reduzido em 1d4, a menos que marquem uma quantidade de PF igual ao valor do atributo. Quaisquer pontos de atrib"
+        },
+        {
+          "name": "Exteriores",
+          "kind": "Ação",
+          "desc": "gaste 1 Ponto de Medo para invocar uma abominação dos Reinos Exteriores, um corruptor dos Reinos Exteriores e 2d6 servos dos Reinos Exteriores, que surgem Próximos de um personagem à sua escolha, desafiando a lógica e causalidade. Ponha um desses adversários em foco imediatamente"
+        },
+        {
+          "name": "Desconcertante",
+          "kind": "Reação",
+          "desc": "se rolar com Medo, você pode perguntar ao personagem qual de seus medos é evocado pelo Reino do Caos, enquanto uma visão da realidade se desfaz e é reconstruída para ele. Opersonagem perde 1 Ponto de Esperança. Se for o último Ponto de Esperança do personagem, você recebe 1 Ponto"
+        }
+      ]
     }
   ],
   "treasures": [
@@ -8721,6 +9138,44 @@ window.DH_DATA = {
       "kind": "Consumível",
       "name": "Gota Estelar",
       "desc": "Você pode usar esta gota estelar para invocar uma tempestade de cometas, que causam 8d20 de dano físico a todos os alvos em alcance muito distante. "
+    }
+  ],
+  "campaignFrames": [
+    {
+      "name": "Terra do Viço",
+      "complexity": "1/4 (Iniciante)",
+      "tone": "Fantasia clássica, pastoral e heroica",
+      "desc": "Uma região pacífica de florestas e vilarejos ameaçada pelo avanço do Império de Égide e pelos segredos antigos das raízes."
+    },
+    {
+      "name": "Cinco Bandeiras em Fogo",
+      "complexity": "2/4",
+      "tone": "Intriga política, guerra fria e espionagem",
+      "desc": "Cinco nações em Althas equilibram uma paz frágil após uma grande guerra; facções disputam relíquias, rotas e lealdades."
+    },
+    {
+      "name": "Festim das Feras",
+      "complexity": "2/4",
+      "tone": "Exploração culinária e caça a monstros",
+      "desc": "Aventureiros caçam criaturas fantásticas em masmorras subterrâneas para preparar banquetes mágicos com mecânica própria de receitas."
+    },
+    {
+      "name": "Era da Umbra",
+      "complexity": "3/4",
+      "tone": "Fantasia sombria, sobrevivência e horror",
+      "desc": "Os deuses abandonaram Halcyon e a névoa da Umbra corrompe tudo fora das chamas sagradas; cada viagem testa esperança e sobrevivência."
+    },
+    {
+      "name": "Placa-Mãe",
+      "complexity": "3/4",
+      "tone": "Ciência-fantasia pós-apocalíptica e relíquias tecnológicas",
+      "desc": "No Vale dos Ecos, cidades errantes sobrevivem entre ruínas tecnológicas antigas, sucata arcana e máquinas adormecidas."
+    },
+    {
+      "name": "Colosso das Terras Áridas",
+      "complexity": "4/4",
+      "tone": "Épico monumental e escalada de titãs",
+      "desc": "Gigantes colossais feitos de pedra e magia despertam no deserto; cada colosso funciona como um quebra-cabeça tático com segmentos escaláveis."
     }
   ]
 };
