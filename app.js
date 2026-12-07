@@ -398,13 +398,17 @@
           ? `${st.anc1.name} / ${st.anc2.name}`
           : st.anc1.name;
 
+        const monogram = (c.name || "?").trim().charAt(0).toUpperCase() || "✦";
         return `
-        <article class="char-card" style="--card-accent:${dom1.color}">
+        <article class="char-card" style="--card-accent:${dom1.color};--card-accent-2:${dom2.color}">
           <div>
             <div class="char-card-top">
-              <div>
-                <h3 class="char-card-title">${esc(c.name || "Sem Nome")}</h3>
-                <div class="char-card-sub">${esc(st.cls.name)} • ${esc(st.sub.name)}</div>
+              <div class="char-card-id-wrap">
+                <div class="char-monogram" aria-hidden="true">${esc(monogram)}</div>
+                <div style="min-width:0">
+                  <h3 class="char-card-title">${esc(c.name || "Sem Nome")}</h3>
+                  <div class="char-card-sub">${esc(st.cls.name)} • ${esc(st.sub.name)}</div>
+                </div>
               </div>
               <span class="badge badge-gold">Nv. ${st.level} · P${st.tier}</span>
             </div>
@@ -1054,17 +1058,23 @@
     const st = computeStats(char);
     const heritage = char.mixedAncestry ? `${st.anc1.name} / ${st.anc2.name}` : st.anc1.name;
 
+    const dom1 = DATA.domains[st.cls.domains[0]];
+    const dom2 = DATA.domains[st.cls.domains[1]];
+    const crestLetter = (char.name || "?").trim().charAt(0).toUpperCase() || "✦";
     // Header da Ficha
     $("sheet-header").innerHTML = `
-      <div class="sheet-header-top">
-        <div class="sheet-identity">
-          <h1>${esc(char.name)}</h1>
+      <div class="sheet-header-top" style="--sheet-dom-1:${dom1.color};--sheet-dom-2:${dom2.color}">
+        <div class="sheet-identity-row">
+          <div class="sheet-crest" aria-hidden="true">${esc(crestLetter)}</div>
+          <div class="sheet-identity">
+            <h1>${esc(char.name)}</h1>
           <div class="sheet-identity-meta">
             <span class="badge badge-gold">Nível ${st.level} · ${st.tier}º Patamar</span>
             <span class="badge">${esc(st.cls.name)} — ${esc(st.sub.name)}</span>
             <span class="badge">${esc(heritage)} · ${esc(st.comm.name)}</span>
             ${st.sub.spellcast ? `<span class="badge badge-hope">Conjuração: ${esc(st.sub.spellcast)} (${fmtMod(char.attrs[attrKeyFromLabel(st.sub.spellcast)])})</span>` : ""}
             ${char.pronouns ? `<span class="small muted">(${esc(char.pronouns)})</span>` : ""}
+          </div>
           </div>
         </div>
         <div class="sheet-header-actions">
