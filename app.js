@@ -32,9 +32,10 @@
     campaignRolls: [],
     soundEnabled: true,
     homebrewAdversaries: [],
+    undoStack: [],
     campaignLinkedCharId: "",
     campaignUnsub: null,
-    localGm: { fearPool: 2, countdowns: [], encounter: [], activeEnvironmentId: "" }
+    localGm: { fearPool: 2, countdowns: [], encounter: [], activeEnvironmentId: "", playerCount: 4, gmNotes: "", publicBoard: "", sessionLog: [], spotlightUid: "", spotlightCounts: {} }
   };
 
   // =========================================================================
@@ -368,9 +369,17 @@
     } catch (_) {}
   }
 
-  function saveCharacter(charObj, silent = false) {
-    charObj.updatedAt = Date.now();
+  function saveCharacter(charObj, silent = false, skipUndo = false) {
     const idx = state.characters.findIndex((c) => c.id === charObj.id);
+    if (!skipUndo && idx >= 0 && state.activeId === charObj.id) {
+      const prevStr = JSON.stringify(state.characters[idx]);
+      const nextStr = JSON.stringify(charObj);
+      if (prevStr !== nextStr) {
+        state.undoStack.push(prevStr);
+        if (state.undoStack.length > 15) state.undoStack.shift();
+      }
+    }
+    charObj.updatedAt = Date.now();
     if (idx >= 0) state.characters[idx] = charObj;
     else state.characters.unshift(charObj);
 
@@ -435,7 +444,9 @@
       saveLocalLibrary();
       if (state.view === "library") renderLibrary();
       else if (state.view === "sheet") renderSheet();
-      if (showFeedback) toast("Biblioteca sincronizada com o Google!");
+      const hbRes = await FB.syncHomebrewAdversaries(state.homebrewAdversaries);
+      if (hbRes.synced) { state.homebrewAdversaries = hbRes.merged; saveHomebrewAdversaries(); }
+      if (showFeedback) toast("Fichas e Bestiário Homebrew sincronizados!");
     } else if (showFeedback) {
       toast("Não foi possível sincronizar agora. Dados mantidos localmente.");
     }
@@ -654,6 +665,7 @@
 
         if (act === "open") {
           state.activeId = id;
+          state.undoStack = [];
           state.activeTab = "combate";
           showView("sheet");
         } else if (act === "dup") {
@@ -1118,6 +1130,7 @@
     char.cardTokens = char.cardTokens || {};
     char.cardsUsed = char.cardsUsed || {};
     char.customCards = char.customCards || [];
+    char.macros = char.macros || [];
 
     const st = computeStats(char);
     const heritage = char.mixedAncestry ? `${st.anc1.name} / ${st.anc2.name}` : st.anc1.name;
@@ -1146,6 +1159,8 @@
           <button id="btn-sheet-rest" class="btn btn-hope btn-sm">🏕 Repouso</button>
           <button id="btn-sheet-levelup" class="btn btn-gold-outline btn-sm" ${st.level >= 10 ? "disabled" : ""}>⬆ Subir Nível</button>
           <button id="btn-sheet-death" class="btn btn-ghost btn-sm">💀 Morte</button>
+          <button id="btn-sheet-undo" class="btn btn-ghost btn-sm" ${state.undoStack.length ? "" : "disabled"} title="Desfazer última alteração">↶ Desfazer</button>
+          <button id="btn-sheet-copy" class="btn btn-ghost btn-sm" title="Copiar resumo para WhatsApp / Discord">📋 Copiar</button>
           <button id="btn-sheet-edit" class="btn btn-ghost btn-sm" title="Editar todos os dados da ficha">⚙ Editar</button>
           <button id="btn-sheet-print" class="btn btn-ghost btn-sm" title="Imprimir / Salvar PDF Completo">🖨</button>
         </div>
@@ -1156,6 +1171,14 @@
     $("btn-sheet-rest").addEventListener("click", openRestModal);
     $("btn-sheet-levelup").addEventListener("click", openLevelUpModal);
     $("btn-sheet-death").addEventListener("click", openDeathModal);
+    $("btn-sheet-undo").addEventListener("click", () => {
+      if (!state.undoStack.length) return;
+      const restored = JSON.parse(state.undoStack.pop());
+      saveCharacter(restored, true, true);
+      renderSheet();
+      toast("Última alteração desfeita!");
+    });
+    $("btn-sheet-copy").addEventListener("click", () => copyCharacterSummary(char, st));
     $("btn-sheet-edit").addEventListener("click", () => openFullEditModal(char));
     $("btn-sheet-print").addEventListener("click", () => printFullSheet(char));
 
@@ -1289,6 +1312,21 @@
                   <button class="btn btn-danger btn-xs" data-del-exp="${i}">✕</button>
                 </div>
               </div>`).join("")}
+          </div>
+
+          <!-- Macros / Atalhos de Rolagem Personalizados -->
+          <div class="panel">
+            <div class="panel-title">
+              <span>Macros de Rolagem</span>
+              <button class="btn btn-ghost btn-xs" id="btn-add-macro">+ Nova Macro</button>
+            </div>
+            ${char.macros.length ? `<div class="macros-grid">
+              ${char.macros.map((m, i) => `
+                <div class="macro-chip">
+                  <button class="btn btn-gold-outline btn-xs" data-run-macro="${i}">🎲 ${esc(m.name)} (${esc(m.expr)})</button>
+                  <button class="btn btn-danger btn-xs" data-del-macro="${i}" title="Remover">✕</button>
+                </div>`).join("")}
+            </div>` : `<p class="small muted" style="margin:0">Crie atalhos como <em>Ataque Furtivo (2d6)</em> ou <em>Cura (1d4+2)</em>.</p>`}
           </div>
         </div>
 
@@ -1435,6 +1473,16 @@
     container.querySelectorAll("[data-edit-exp]").forEach((b) => b.addEventListener("click", () => openExperienceModal(char, Number(b.dataset.editExp))));
     container.querySelectorAll("[data-del-exp]").forEach((b) => b.addEventListener("click", () => {
       char.experiences.splice(Number(b.dataset.delExp), 1);
+      saveCharacter(char, true);
+      renderSheet();
+    }));
+    $("btn-add-macro").addEventListener("click", () => openMacroModal(char));
+    container.querySelectorAll("[data-run-macro]").forEach((b) => b.addEventListener("click", () => {
+      const m = char.macros[Number(b.dataset.runMacro)];
+      if (m) executeMacroRoll(m, char);
+    }));
+    container.querySelectorAll("[data-del-macro]").forEach((b) => b.addEventListener("click", () => {
+      char.macros.splice(Number(b.dataset.delMacro), 1);
       saveCharacter(char, true);
       renderSheet();
     }));
@@ -1682,6 +1730,7 @@
       const cid = btn.dataset.cardUsed;
       char.cardsUsed = char.cardsUsed || {};
     char.customCards = char.customCards || [];
+    char.macros = char.macros || [];
       char.cardsUsed[cid] = !char.cardsUsed[cid];
       saveCharacter(char, true);
       renderSheet();
@@ -2176,6 +2225,19 @@
             <span>Rastreador de Encontro (${(activeData.encounter || []).length})</span>
             ${isGm ? `<div style="display:flex;gap:6px"><button class="btn btn-primary btn-xs" id="btn-open-bestiary">+ Bestiário</button><button class="btn btn-secondary btn-xs" id="btn-add-hb-adv">+ Inimigo</button><button class="btn btn-gold-outline btn-xs" id="btn-open-treasure">🎁 Tesouros</button></div>` : `<button class="btn btn-gold-outline btn-xs" id="btn-open-treasure">🎁 Tesouros</button>`}
           </div>
+          ${(() => {
+            const pCount = Number(activeData.playerCount || Math.max(1, state.campaignMembers.length || 4));
+            const budget = pCount * 3 + 2;
+            const costOf = (t) => /solo/i.test(t) ? 5 : /líder|brutamonte|atirador/i.test(t) ? 3 : /lacaio/i.test(t) ? 1 : 2;
+            const spent = (activeData.encounter || []).reduce((acc, e) => acc + costOf(e.type || ""), 0);
+            const ratio = spent / Math.max(1, budget);
+            const diffBadge = spent === 0 ? "Sem inimigos" : ratio <= 0.7 ? "Leve" : ratio <= 1.05 ? "Equilibrado" : ratio <= 1.35 ? "Intenso" : "Mortal";
+            const badgeCls = ratio > 1.35 ? "badge-fear" : ratio > 0.7 ? "badge-gold" : "badge-hope";
+            return `<div class="budget-bar">
+              <div><strong>Pontos de Batalha:</strong> ${spent} / ${budget} <span class="badge ${badgeCls}">${diffBadge}</span></div>
+              ${isGm ? `<div class="stepper-ctrl"><span class="muted">Jogadores:</span><button class="btn btn-ghost btn-xs" id="btn-bp-dec">–</button><strong>${pCount}</strong><button class="btn btn-ghost btn-xs" id="btn-bp-inc">+</button></div>` : ""}
+            </div>`;
+          })()}
           ${(activeData.encounter || []).length ? (activeData.encounter || []).map((en, i) => `
             <div class="encounter-card">
               <div class="encounter-head">
@@ -2220,7 +2282,7 @@
             </select>
             ${(() => {
               const ev = (DATA.environments || []).find((x) => x.id === activeData.activeEnvironmentId);
-              return ev ? `<div class="preview-box" style="margin-top:8px"><strong>${esc(ev.name)}</strong> (Dif. ${ev.difficulty})<p class="small" style="margin:4px 0 0">${esc(ev.desc)}</p>${ev.impulses ? `<p class="small muted" style="margin:4px 0 0">Impulsos: ${esc(ev.impulses)}</p>` : ""}</div>` : "";
+              return ev ? `<div class="preview-box" style="margin-top:8px"><strong>${esc(ev.name)}</strong> (Dif. ${ev.difficulty})<p class="small" style="margin:4px 0 6px">${esc(ev.desc)}</p>${ev.impulses ? `<p class="small muted" style="margin:0 0 8px"><strong>Impulsos:</strong> ${esc(ev.impulses)}</p>` : ""}${renderAdversaryFeaturesHtml(ev.features)}</div>` : "";
             })()}
           </div>
         </div>
@@ -2241,16 +2303,22 @@
       ${
         isOnlineCamp
           ? `<div class="panel">
-              <div class="panel-title"><span>Grupo na Mesa em Tempo Real (${state.campaignMembers.length})</span></div>
+              <div class="panel-title">
+                <span>Grupo na Mesa & Holofote (${state.campaignMembers.length})</span>
+                ${isGm ? `<button class="btn btn-ghost btn-xs" id="btn-reset-spotlight">↺ Zerar Holofotes da Cena</button>` : ""}
+              </div>
               ${
                 state.campaignMembers.length
                   ? `<div class="party-grid">
-                      ${state.campaignMembers.map((m) => `
-                        <div class="party-card">
+                      ${state.campaignMembers.map((m) => {
+                        const isSpot = activeData.spotlightUid === m.uid;
+                        const acts = Number((activeData.spotlightCounts || {})[m.uid] || 0);
+                        return `
+                        <div class="party-card ${isSpot ? "in-spotlight" : ""}">
                           <div class="char-card-id-wrap" style="margin-bottom:10px">
                             <div class="char-monogram" style="--card-accent:${m.dom1 || "#e5b84b"};--card-accent-2:${m.dom2 || "#5ce1e6"}">${m.avatar ? `<img src="${m.avatar}" alt="">` : esc((m.name || "?").charAt(0).toUpperCase())}</div>
-                            <div>
-                              <strong>${esc(m.name)}</strong> <span class="badge badge-gold">Nv. ${m.level}</span>
+                            <div style="flex:1;min-width:0">
+                              <strong>${esc(m.name)}</strong> <span class="badge badge-gold">Nv. ${m.level}</span> ${isSpot ? `<span class="badge badge-hope">✦ Em Foco</span>` : ""}
                               <div class="small muted">${esc(m.className)} · ${esc(m.playerName)}</div>
                             </div>
                           </div>
@@ -2261,18 +2329,61 @@
                             <div><span>Esp.</span><strong>${m.hope ?? 0}/${m.maxHope}</strong></div>
                           </div>
                           ${(m.conditions || []).length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${m.conditions.map((cd) => `<span class="badge badge-fear">${esc(cd)}</span>`).join("")}</div>` : ""}
-                          ${m.lastRoll ? `<div class="log-entry" style="margin:0">🎲 ${esc(m.lastRoll)}</div>` : ""}
-                        </div>`).join("")}
+                          ${m.lastRoll ? `<div class="log-entry" style="margin-bottom:8px">🎲 ${esc(m.lastRoll)}</div>` : ""}
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                            <span class="small muted">Ações na cena: <strong>${acts}</strong></span>
+                            ${isGm ? `<button class="btn ${isSpot ? "btn-primary" : "btn-gold-outline"} btn-xs" data-spot-uid="${esc(m.uid)}">✦ ${isSpot ? "Agir Novamente" : "Dar Foco"}</button>` : ""}
+                          </div>
+                        </div>`;
+                      }).join("")}
                     </div>`
                   : `<p class="small muted">Nenhum jogador vinculou personagem ainda. Compartilhe o código <strong>${esc(state.campaignCode)}</strong> com a mesa!</p>`
               }
             </div>`
           : ""
-      }`;
+      }
+
+      <!-- Caderno da Campanha: Notas do Mestre / Quadro Público / Diário de Sessões -->
+      <div class="sheet-grid-main">
+        <div class="panel">
+          <div class="panel-title"><span>Diário de Sessões (${(activeData.sessionLog || []).length})</span>${isGm ? `<button class="btn btn-primary btn-xs" id="btn-add-session">+ Nova Sessão</button>` : ""}</div>
+          ${(activeData.sessionLog || []).length ? (activeData.sessionLog || []).map((s, i) => `
+            <div class="session-entry">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <strong>${esc(s.title)}</strong>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <span class="small muted">${esc(s.date || "")}</span>
+                  ${isGm ? `<button class="btn btn-danger btn-xs" data-del-sess="${i}">✕</button>` : ""}
+                </div>
+              </div>
+              <p class="small" style="margin:5px 0 0;white-space:pre-line">${esc(s.text)}</p>
+            </div>`).join("") : `<p class="small muted">Registre o resumo de cada sessão, decisões e marcos do grupo.</p>`}
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span>NPCs & Anotações da Campanha</span></div>
+          <label class="field-label">Quadro Público (Visível para o Grupo)</label>
+          <textarea id="camp-public-board" rows="3" ${isGm ? "" : "readonly"} placeholder="Objetivos atuais, rumores, NPCs conhecidos...">${esc(activeData.publicBoard || "")}</textarea>
+          ${isGm ? `<label class="field-label" style="margin-top:10px">Notas Privadas do Mestre (NPCs, Segredos & Ganchos)</label>
+          <textarea id="camp-gm-notes" rows="4" placeholder="Segredos de vilões, pistas ocultas, preparo da próxima sessão...">${esc(activeData.gmNotes || "")}</textarea>
+          <button class="btn btn-gold-outline btn-xs" id="btn-save-camp-notes" style="margin-top:8px">💾 Salvar Notas</button>` : ""}
+        </div>
+      </div>`;
 
     // Bindings de Mesa
-    const saveGmPatch = (newFear, newClocks, newEncounter = activeData.encounter || [], newEnv = activeData.activeEnvironmentId || "") => {
-      const patch = { fearPool: newFear, countdowns: newClocks, encounter: newEncounter, activeEnvironmentId: newEnv };
+    const saveGmPatch = (newFear, newClocks, newEncounter = activeData.encounter || [], newEnv = activeData.activeEnvironmentId || "", extra = {}) => {
+      const patch = Object.assign({
+        fearPool: newFear,
+        countdowns: newClocks,
+        encounter: newEncounter,
+        activeEnvironmentId: newEnv,
+        playerCount: activeData.playerCount || 4,
+        gmNotes: activeData.gmNotes || "",
+        publicBoard: activeData.publicBoard || "",
+        sessionLog: activeData.sessionLog || [],
+        spotlightUid: activeData.spotlightUid || "",
+        spotlightCounts: activeData.spotlightCounts || {}
+      }, extra);
       if (isOnlineCamp) {
         FB.updateCampaignState(state.campaignCode, patch);
       } else {
@@ -2361,6 +2472,52 @@
         saveGmPatch(Math.min(12, fearCount + 1), countdowns);
         toast("+1 Ponto de Medo adicionado à Pilha!");
       }));
+      if ($("btn-bp-dec")) $("btn-bp-dec").addEventListener("click", () => saveGmPatch(fearCount, countdowns, activeData.encounter || [], activeData.activeEnvironmentId || "", { playerCount: Math.max(1, Number(activeData.playerCount || 4) - 1) }));
+      if ($("btn-bp-inc")) $("btn-bp-inc").addEventListener("click", () => saveGmPatch(fearCount, countdowns, activeData.encounter || [], activeData.activeEnvironmentId || "", { playerCount: Math.min(8, Number(activeData.playerCount || 4) + 1) }));
+      box.querySelectorAll("[data-spot-uid]").forEach((b) => b.addEventListener("click", () => {
+        const uidT = b.dataset.spotUid;
+        const counts = Object.assign({}, activeData.spotlightCounts || {});
+        counts[uidT] = Number(counts[uidT] || 0) + 1;
+        playSound("hope");
+        saveGmPatch(fearCount, countdowns, activeData.encounter || [], activeData.activeEnvironmentId || "", { spotlightUid: uidT, spotlightCounts: counts });
+      }));
+      if ($("btn-reset-spotlight")) $("btn-reset-spotlight").addEventListener("click", () => {
+        saveGmPatch(fearCount, countdowns, activeData.encounter || [], activeData.activeEnvironmentId || "", { spotlightUid: "", spotlightCounts: {} });
+        toast("Contagem de holofotes zerada!");
+      });
+      if ($("btn-add-session")) $("btn-add-session").addEventListener("click", () => {
+        const num = (activeData.sessionLog || []).length + 1;
+        openModal(
+          "Registrar Sessão no Diário",
+          `<div class="form-grid-2">
+            <div><label class="field-label">Título</label><input type="text" id="sess-title" value="Sessão ${num}"></div>
+            <div><label class="field-label">Data</label><input type="text" id="sess-date" value="${new Date().toLocaleDateString("pt-BR")}"></div>
+          </div>
+          <label class="field-label" style="margin-top:10px">Resumo da Sessão</label>
+          <textarea id="sess-text" rows="4" placeholder="O que aconteceu, NPCs encontrados, tesouros..."></textarea>`,
+          `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+           <button class="btn btn-primary" id="sess-save">Salvar Sessão</button>`
+        );
+        $("sess-save").addEventListener("click", () => {
+          const text = $("sess-text").value.trim();
+          if (!text) return;
+          const nextLog = [{ id: uid(), title: $("sess-title").value.trim() || `Sessão ${num}`, date: $("sess-date").value.trim(), text }, ...(activeData.sessionLog || [])];
+          closeModal();
+          saveGmPatch(fearCount, countdowns, activeData.encounter || [], activeData.activeEnvironmentId || "", { sessionLog: nextLog });
+          toast("Sessão registrada no Diário!");
+        });
+      });
+      box.querySelectorAll("[data-del-sess]").forEach((b) => b.addEventListener("click", () => {
+        const idx = Number(b.dataset.delSess);
+        saveGmPatch(fearCount, countdowns, activeData.encounter || [], activeData.activeEnvironmentId || "", { sessionLog: (activeData.sessionLog || []).filter((_, i) => i !== idx) });
+      }));
+      if ($("btn-save-camp-notes")) $("btn-save-camp-notes").addEventListener("click", () => {
+        saveGmPatch(fearCount, countdowns, activeData.encounter || [], activeData.activeEnvironmentId || "", {
+          publicBoard: $("camp-public-board").value,
+          gmNotes: $("camp-gm-notes").value
+        });
+        toast("Notas da campanha salvas!");
+      });
     }
 
     if ($("btn-copy-code")) {
@@ -3383,8 +3540,10 @@
       }));
 
       $("best-list").querySelectorAll("[data-del-hb]").forEach((b) => b.addEventListener("click", () => {
-        state.homebrewAdversaries = state.homebrewAdversaries.filter((x) => x.id !== b.dataset.delHb);
+        const delId = b.dataset.delHb;
+        state.homebrewAdversaries = state.homebrewAdversaries.filter((x) => x.id !== delId);
         saveHomebrewAdversaries();
+        if (FB && FB.getUser() && navigator.onLine) FB.deleteHomebrewAdversary(delId);
         renderList();
         toast("Inimigo Homebrew removido.");
       }));
@@ -3501,6 +3660,7 @@
         homebrew: true
       };
       char.customCards = char.customCards || [];
+    char.macros = char.macros || [];
       char.customCards.push(card);
       if ((char.cardsHand || []).length < 5) char.cardsHand.push(card.id);
       else char.cardsVault.push(card.id);
@@ -3602,8 +3762,10 @@
     $("ha-save-only").addEventListener("click", () => {
       const adv = buildAdv();
       if (!adv) return;
+      adv.updatedAt = Date.now();
       state.homebrewAdversaries.unshift(adv);
       saveHomebrewAdversaries();
+      if (FB && FB.getUser() && navigator.onLine) FB.saveHomebrewAdversary(adv);
       closeModal();
       toast(`"${adv.name}" salvo no seu Bestiário Homebrew!`);
     });
@@ -3611,8 +3773,10 @@
     $("ha-save-add").addEventListener("click", () => {
       const adv = buildAdv();
       if (!adv) return;
+      adv.updatedAt = Date.now();
       state.homebrewAdversaries.unshift(adv);
       saveHomebrewAdversaries();
+      if (FB && FB.getUser() && navigator.onLine) FB.saveHomebrewAdversary(adv);
       closeModal();
       if (onSave) onSave(adv);
     });
@@ -3657,9 +3821,125 @@
         • <strong>Ajudar um Aliado:</strong> gaste <strong>1 Esperança</strong> para conceder <strong>+1d6</strong> de vantagem.<br>
         • <strong>Teste em Dupla (Tag Team):</strong> 1x por sessão, gaste <strong>3 Esperança</strong> para agir junto com um aliado, escolhendo o melhor resultado e somando os danos.<br>
         • <strong>Atalhos no Desktop:</strong> pressione <code>R</code> na ficha para abrir/fechar os dados e <code>Esc</code> para fechar janelas.
-      </p>`,
-      `<button class="btn btn-primary" onclick="window.__closeModal()">Fechar</button>`
+      </p>
+      <h4 style="margin:14px 0 6px;color:var(--gold-bright)">6 Cenários de Campanha Oficiais (Sessão Zero)</h4>
+      <div class="adv-features-list">
+        ${(DATA.campaignFrames || []).map((cf) => `<div class="adv-feat-item"><strong>${esc(cf.name)}</strong> (${esc(cf.complexity)} · ${esc(cf.tone)}): ${esc(cf.desc)}</div>`).join("")}
+      </div>`,
+      `<button class="btn btn-primary" onclick="window.__closeModal()">Fechar</button>`,
+      true
     );
+  }
+
+
+  // =========================================================================
+  // GERADOR ALEATÓRIO (1º NÍVEL), COPIAR RESUMO & MACROS PERSONALIZADAS
+  // =========================================================================
+  function generateRandomCharacter() {
+    const names = ["Kaelen", "Lyra", "Thorne", "Vesper", "Bram", "Isolde", "Orin", "Sera", "Rowan", "Nyra", "Garrick", "Talia", "Dorian", "Mira", "Zephyr", "Caelum"];
+    const expPool = ["Batedor das Fronteiras", "Sobrevivente Teimoso", "Mãos Leves", "Estudioso de Ruínas", "Voz Persuasiva", "Olhar de Falcão", "Veterano de Guilda", "Coração Valente", "Herborista Errante", "Nascido nas Sombras"];
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    const cls = pick(DATA.classes);
+    const sub = pick(cls.subclasses);
+    const anc = pick(DATA.ancestries);
+    const comm = pick(DATA.communities);
+    const t1Wp = DATA.weaponsPrimary.filter((w) => w.tier === 1 && (sub.spellcast ? true : w.category === "Física"));
+    const wp = pick(t1Wp);
+    const t1Arm = DATA.armors.filter((a) => a.tier === 1 && a.id !== "arm_sem");
+    const arm = pick(t1Arm);
+    const lv1Cards = DATA.domainCards.filter((c) => c.level === 1 && cls.domains.includes(c.domain));
+    const shuffled = lv1Cards.slice().sort(() => Math.random() - 0.5);
+    const maxC = sub.id === "discipulo_conhecimento" ? 3 : 2;
+    const e1 = pick(expPool);
+    const e2 = pick(expPool.filter((x) => x !== e1));
+
+    const ch = createBlankCharacter({
+      name: pick(names),
+      classId: cls.id,
+      subclassId: sub.id,
+      ancestryId: anc.id,
+      communityId: comm.id,
+      attrs: { ...cls.suggestedStats },
+      primaryWeaponId: wp.id,
+      secondaryWeaponId: "",
+      armorId: arm.id,
+      experiences: [
+        { name: e1, value: anc.id === "clank" ? 3 : 2 },
+        { name: e2, value: 2 }
+      ],
+      cardsHand: shuffled.slice(0, maxC).map((c) => c.id)
+    });
+    saveCharacter(ch);
+    state.activeId = ch.id;
+    state.undoStack = [];
+    state.activeTab = "combate";
+    playSound("hope");
+    toast(`Aventureiro "${ch.name}" (${cls.name} ${anc.name}) gerado!`);
+    showView("sheet");
+  }
+
+  function copyCharacterSummary(char, st) {
+    const heritage = char.mixedAncestry ? `${st.anc1.name}/${st.anc2.name}` : st.anc1.name;
+    const hand = (char.cardsHand || []).map((id) => getCardById(id, char)?.name).filter(Boolean);
+    const attrsLine = DATA.attributes.map((a) => `${a.short} ${fmtMod(char.attrs[a.key])}`).join(" | ");
+    const txt = [
+      `✦ *${char.name}* — Nv. ${st.level} (${st.tier}º Patamar)`,
+      `📜 ${st.cls.name}${st.multiCls ? " / " + st.multiCls.name : ""} (${st.sub.name}) · ${heritage} · ${st.comm.name}`,
+      `🛡 Evasão: ${st.evasion} | Armadura: ${st.maxArmor - (char.armorMarked || 0)}/${st.maxArmor} PA | Limiares: ${st.majorThreshold}/${st.severeThreshold}`,
+      `❤ PV: ${st.maxHp - (char.hpMarked || 0)}/${st.maxHp} | ⚡ PF: ${char.stressMarked || 0}/${st.maxStress} | ✨ Esperança: ${char.hope ?? 2}/${st.maxHope}`,
+      `🎲 ${attrsLine}`,
+      `⚔ Armas: ${st.wp ? `${st.wp.name} (${char.proficiency || 1}${st.wp.damage} ${st.wp.dmgType})` : "—"}${st.ws ? ` + ${st.ws.name}` : ""}`,
+      `🃏 Cartas Ativas: ${hand.join(", ") || "Nenhuma"}`
+    ].join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast("Resumo copiado para WhatsApp / Discord!"));
+    } else {
+      openModal("Copiar Resumo", `<textarea rows="8" readonly>${esc(txt)}</textarea>`, `<button class="btn btn-primary" onclick="window.__closeModal()">Fechar</button>`);
+    }
+  }
+
+  function openMacroModal(char) {
+    openModal(
+      "Nova Macro de Rolagem",
+      `<div class="form-grid-3">
+        <div><label class="field-label">Nome *</label><input type="text" id="mc-name" placeholder="Ex: Ataque Furtivo"></div>
+        <div><label class="field-label">Dados (ex: 2d6+3)</label><input type="text" id="mc-expr" value="2d6"></div>
+        <div><label class="field-label">Tipo</label><select id="mc-kind"><option value="damage">Dano</option><option value="heal">Cura</option><option value="hope">Livre</option></select></div>
+      </div>`,
+      `<button class="btn btn-secondary" onclick="window.__closeModal()">Cancelar</button>
+       <button class="btn btn-primary" id="mc-save">Salvar Macro</button>`
+    );
+    $("mc-save").addEventListener("click", () => {
+      const name = $("mc-name").value.trim(), expr = $("mc-expr").value.trim();
+      if (!name || !expr) return;
+      char.macros = char.macros || [];
+      char.macros.push({ id: uid(), name, expr, kind: $("mc-kind").value });
+      saveCharacter(char, true);
+      closeModal();
+      renderSheet();
+    });
+  }
+
+  function executeMacroRoll(macro, char) {
+    const m = String(macro.expr || "1d6").match(/^(\d*)d(\d+)(?:\s*([+\-−])\s*(\d+))?/i);
+    const cnt = m && m[1] ? Number(m[1]) : 1;
+    const sides = m ? Number(m[2]) : 6;
+    const flat = m && m[4] ? Number(m[4]) * (m[3] === "-" || m[3] === "−" ? -1 : 1) : 0;
+    const rolls = Array.from({ length: cnt }, () => rollDie(sides));
+    const total = rolls.reduce((a, b) => a + b, 0) + flat;
+    playSound(macro.kind === "heal" ? "heal" : macro.kind === "damage" ? "damage" : "roll");
+    openDiceDrawer();
+    const banner = $("dice-result-banner");
+    banner.className = `dice-result-banner ${macro.kind === "damage" ? "res-crit" : "res-hope"}`;
+    banner.innerHTML = `<div class="small"><strong>Macro: ${esc(macro.name)}</strong> (${esc(macro.expr)})</div><div class="dice-total-big">${total}</div><div class="small">Dados: [${rolls.join(", ")}]${flat ? " " + fmtMod(flat) : ""}</div>`;
+    const summary = `${macro.name} (${macro.expr}): ${total}`;
+    state.rollLog.unshift({ time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), text: `<strong>${esc(macro.name)}</strong>: <strong>${total}</strong> [${rolls.join("+")}${flat ? fmtMod(flat) : ""}]` });
+    if (state.rollLog.length > 20) state.rollLog.pop();
+    renderDiceLog();
+    if (state.campaignCode && state.campaignLinkedCharId === char.id) {
+      FB.pushCampaignRoll(state.campaignCode, { charName: char.name, kind: macro.kind, summary });
+    }
   }
 
   // =========================================================================
@@ -3695,6 +3975,7 @@
       }
     });
     $("btn-new-wizard").addEventListener("click", startWizard);
+    $("btn-new-random").addEventListener("click", generateRandomCharacter);
     $("btn-empty-new").addEventListener("click", startWizard);
     $("btn-new-quick").addEventListener("click", () => {
       const ch = createBlankCharacter();
