@@ -1,7 +1,6 @@
-// Daggerheart PT-BR (Jambô Editora) — Base de Dados Oficial para Criador e Gerenciador de Fichas
-// Gerado a partir dos PDFs oficiais em português (100% offline-ready)
+// Daggerheart PT-BR (Jambô Editora) — Base de Dados Oficial Completa (100% Offline)
 window.DH_DATA = {
-  "version": "1.0.0-ptbr",
+  "version": "2.0.0-ptbr",
   "attributes": [
     {
       "key": "agilidade",
@@ -3950,5 +3949,2976 @@ window.DH_DATA = {
   "startingItems": [
     "Tocha, 15m de corda, suprimentos básicos e 1 punhado de ouro",
     "Poção de Vida Menor (recupere 1d4 PV) OU Poção de Fadiga Menor (recupere 1d4 PF)"
+  ],
+  "adversaries": [
+    {
+      "id": "adv_001",
+      "name": "Comerciante",
+      "tier": 1,
+      "type": "Manipulador",
+      "difficulty": 12,
+      "thresholds": "4/8",
+      "hp": 3,
+      "stress": 3,
+      "atkMod": "−4",
+      "atkName": "Porrete: corpo a corpo",
+      "atkDmg": "1d4+1 fís",
+      "features": [
+        "Enrolação (passiva)",
+        "Tratamento Preferencial (passiva)"
+      ]
+    },
+    {
+      "id": "adv_002",
+      "name": "Construto",
+      "tier": 1,
+      "type": "Solo",
+      "difficulty": 13,
+      "thresholds": "7/15",
+      "hp": 9,
+      "stress": 4,
+      "atkMod": "+4",
+      "atkName": "Punhos poderosos: corpo a corpo",
+      "atkDmg": "1d20 fís",
+      "features": [
+        "Estrutura frágil (passiva)",
+        "Inclemente (2) (passiva)",
+        "Atropelar (ação)",
+        "Sobrecarga (reação)"
+      ]
+    },
+    {
+      "id": "adv_003",
+      "name": "Defensor Enraizado",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 10,
+      "thresholds": "8/14",
+      "hp": 7,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Vinhas: Próximo",
+      "atkDmg": "1d8+3 fís",
+      "features": [
+        "Arrebatar (ação)",
+        "Golpear o chão (ação)"
+      ]
+    },
+    {
+      "id": "adv_004",
+      "name": "Demônio Menor",
+      "tier": 1,
+      "type": "Solo",
+      "difficulty": 14,
+      "thresholds": "8/15",
+      "hp": 8,
+      "stress": 4,
+      "atkMod": "+3",
+      "atkName": "Garras: corpo a corpo",
+      "atkDmg": "1d8+6 fís",
+      "features": [
+        "Inclemente (2) (passiva)",
+        "Tudo Deve Ruir (passiva)",
+        "Fogo Infernal (ação)",
+        "Ceifador (reação)"
+      ]
+    },
+    {
+      "id": "adv_005",
+      "name": "Dríade Jovem",
+      "tier": 1,
+      "type": "Líder",
+      "difficulty": 11,
+      "thresholds": "6/11",
+      "hp": 6,
+      "stress": 2,
+      "atkMod": "+0",
+      "atkName": "Foice: corpo a corpo",
+      "atkDmg": "1d8+5 fís",
+      "features": [
+        "Prisão de Espinhos (ação)",
+        "Voz da Floresta (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_006",
+      "name": "Elemental Menor do Caos",
+      "tier": 1,
+      "type": "Solo",
+      "difficulty": 14,
+      "thresholds": "7/14",
+      "hp": 7,
+      "stress": 3,
+      "atkMod": "+3",
+      "atkName": "Golpe distorcido: Próximo",
+      "atkDmg": "1d12+6 mág",
+      "features": [
+        "Forma Arcana (passiva)",
+        "Fluxo Pestilento (ação)",
+        "Refazer Realidade (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_007",
+      "name": "Elemental Menor do Fogo",
+      "tier": 1,
+      "type": "Solo",
+      "difficulty": 13,
+      "thresholds": "7/15",
+      "hp": 9,
+      "stress": 3,
+      "atkMod": "+3",
+      "atkName": "Golpe elemental: distante",
+      "atkDmg": "1d10+4 mág",
+      "features": [
+        "Inclemente (2) (passiva)",
+        "Explosão (ação)",
+        "Queimada (ação)",
+        "Consumir Chamas (reação)"
+      ]
+    },
+    {
+      "id": "adv_008",
+      "name": "Escorpião Gigante",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 13,
+      "thresholds": "7/13",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Pinças: corpo a corpo",
+      "atkDmg": "1d12+2 fís",
+      "features": [
+        "Ataque Duplo (ação)",
+        "Ferrão Peçonhento (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_009",
+      "name": "Esqueleto Arqueiro",
+      "tier": 1,
+      "type": "Atirador",
+      "difficulty": 9,
+      "thresholds": "4/7",
+      "hp": 3,
+      "stress": 2,
+      "atkMod": "+2",
+      "atkName": "Arco curto: distante",
+      "atkDmg": "1d8+1 fís",
+      "features": [
+        "Oportunista (passiva)",
+        "Tiro Mortal (ação)"
+      ]
+    },
+    {
+      "id": "adv_010",
+      "name": "Esqueleto Ca V Aleiro",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 13,
+      "thresholds": "7/13",
+      "hp": 5,
+      "stress": 2,
+      "atkMod": "+2",
+      "atkName": "Espada grande enferrujada: cac",
+      "atkDmg": "1d10+2 fís",
+      "features": [
+        "Aterrorizante (passiva)",
+        "Cortar Até o Osso (ação)",
+        "Cova Dupla (reação)"
+      ]
+    },
+    {
+      "id": "adv_011",
+      "name": "Esqueleto Guerreiro",
+      "tier": 1,
+      "type": "Comum",
+      "difficulty": 10,
+      "thresholds": "4/8",
+      "hp": 3,
+      "stress": 2,
+      "atkMod": "+0",
+      "atkName": "Espada: corpo a corpo",
+      "atkDmg": "1d6+2 fís",
+      "features": [
+        "Puro Osso (passiva)",
+        "Nunca Morre (reação)"
+      ]
+    },
+    {
+      "id": "adv_012",
+      "name": "Guarda Armado",
+      "tier": 1,
+      "type": "Comum",
+      "difficulty": 12,
+      "thresholds": "5/9",
+      "hp": 5,
+      "stress": 2,
+      "atkMod": "+1",
+      "atkName": "Espada longa: corpo a corpo",
+      "atkDmg": "1d6+1 fís",
+      "features": [
+        "Parede de Escudos (passiva)",
+        "Deter (ação)"
+      ]
+    },
+    {
+      "id": "adv_013",
+      "name": "Guarda Arqueiro",
+      "tier": 1,
+      "type": "Atirador",
+      "difficulty": 10,
+      "thresholds": "4/8",
+      "hp": 3,
+      "stress": 2,
+      "atkMod": "+1",
+      "atkName": "Arco longo: distante",
+      "atkDmg": "1d8+3 fís",
+      "features": [
+        "Tiro Debilitante (ação)"
+      ]
+    },
+    {
+      "id": "adv_014",
+      "name": "Guarda Chefe",
+      "tier": 1,
+      "type": "Líder",
+      "difficulty": 15,
+      "thresholds": "7/13",
+      "hp": 7,
+      "stress": 3,
+      "atkMod": "+4",
+      "atkName": "Maça: corpo a corpo",
+      "atkDmg": "1d10+4 fís",
+      "features": [
+        "Reunir a Guarda (ação)",
+        "Ao Meu Sinal (reação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_015",
+      "name": "Guerreiro Arcano",
+      "tier": 1,
+      "type": "Líder",
+      "difficulty": 14,
+      "thresholds": "8/14",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "+3",
+      "atkName": "Espada longa mágica: cac",
+      "atkDmg": "1d8+4 fís/mág",
+      "features": [
+        "Aço Arcano (passiva)",
+        "Explosão Opressora (ação)",
+        "Movimento de Unidade (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_016",
+      "name": "Lobo Atroz",
+      "tier": 1,
+      "type": "Oportunista",
+      "difficulty": 12,
+      "thresholds": "5/9",
+      "hp": 4,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Garras: corpo a corpo",
+      "atkDmg": "1d6+2 fís",
+      "features": [
+        "Táticas de Bando (passiva)",
+        "Golpe Debilitante (ação)"
+      ]
+    },
+    {
+      "id": "adv_017",
+      "name": "Lodo Verde",
+      "tier": 1,
+      "type": "Oportunista",
+      "difficulty": 8,
+      "thresholds": "5/10",
+      "hp": 5,
+      "stress": 2,
+      "atkMod": "+1",
+      "atkName": "Tentáculo de lodo: corpo a corpo",
+      "atkDmg": "1d6+1 mág",
+      "features": [
+        "Forma Ácida (passiva)",
+        "Lentidão (passiva)",
+        "Envolver (ação)",
+        "Agora São Dois (reação)"
+      ]
+    },
+    {
+      "id": "adv_018",
+      "name": "Lodo Verde Pequeno",
+      "tier": 1,
+      "type": "Oportunista",
+      "difficulty": 14,
+      "thresholds": "4/nenhum",
+      "hp": 2,
+      "stress": 1,
+      "atkMod": "−1",
+      "atkName": "Tentáculo de lodo: corpo a corpo",
+      "atkDmg": "1d4+1 mág",
+      "features": [
+        "Forma Ácida (passiva)"
+      ]
+    },
+    {
+      "id": "adv_019",
+      "name": "Lodo Vermelho",
+      "tier": 1,
+      "type": "Oportunista",
+      "difficulty": 10,
+      "thresholds": "6/11",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Tentáculo de lodo: corpo a corpo",
+      "atkDmg": "1d8+3 mág",
+      "features": [
+        "Fogo Crepitante (passiva)",
+        "Incendiar (ação)",
+        "Agora São Dois (reação)"
+      ]
+    },
+    {
+      "id": "adv_020",
+      "name": "Lodo Vermelho Pequeno",
+      "tier": 1,
+      "type": "Oportunista",
+      "difficulty": 11,
+      "thresholds": "5/nenhum",
+      "hp": 2,
+      "stress": 1,
+      "atkMod": "−1",
+      "atkName": "Tentáculo de lodo: corpo a corpo",
+      "atkDmg": "1d4+2 mág",
+      "features": [
+        "Incandescente (reação)"
+      ]
+    },
+    {
+      "id": "adv_021",
+      "name": "Mercenário",
+      "tier": 1,
+      "type": "Lacaio",
+      "difficulty": 10,
+      "thresholds": "nenhum",
+      "hp": 1,
+      "stress": 1,
+      "atkMod": "+3",
+      "atkName": "Espada longa: corpo a corpo",
+      "atkDmg": "3 fís",
+      "features": [
+        "Lacaio (4) (passiva)",
+        "Ataque em Grupo (ação)"
+      ]
+    },
+    {
+      "id": "adv_022",
+      "name": "Mestre de Armas",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 14,
+      "thresholds": "8/15",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Claymore: muito próximo",
+      "atkDmg": "1d12+2 fís",
+      "features": [
+        "Ataque Provocante (ação)",
+        "Explosão de Adrenalina (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_023",
+      "name": "Mosquitos Gigantes",
+      "tier": 1,
+      "type": "Horda",
+      "difficulty": 10,
+      "thresholds": "5/9",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "−2",
+      "atkName": "Probóscida: corpo a corpo",
+      "atkDmg": "1d8+3 fís",
+      "features": [
+        "Horda (1d4+1) (passiva)",
+        "Voador (passiva)",
+        "Hematófago (reação)"
+      ]
+    },
+    {
+      "id": "adv_024",
+      "name": "Nobre Menor",
+      "tier": 1,
+      "type": "Manipulador",
+      "difficulty": 14,
+      "thresholds": "6/10",
+      "hp": 3,
+      "stress": 5,
+      "atkMod": "−3",
+      "atkName": "Rapieira: corpo a corpo",
+      "atkDmg": "1d6+1 fís",
+      "features": [
+        "Minha Terra, Minhas Regras (passiva)",
+        "Exilar (ação)",
+        "Guardas! (ação)"
+      ]
+    },
+    {
+      "id": "adv_025",
+      "name": "Pirata Capitão",
+      "tier": 1,
+      "type": "Líder",
+      "difficulty": 14,
+      "thresholds": "7/14",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+4",
+      "atkName": "Sabre de abordagem: corpo a corpo",
+      "atkDmg": "1d12+2 fís",
+      "features": [
+        "Espadachim (passiva)",
+        "Reforços (ação)",
+        "Sem prisioneiros (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_026",
+      "name": "Piratas Saqueadores",
+      "tier": 1,
+      "type": "Horda",
+      "difficulty": 12,
+      "thresholds": "5/11",
+      "hp": 4,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Sabre de abordagem: corpo a corpo",
+      "atkDmg": "1d8+2 fís",
+      "features": [
+        "Espadachim (passiva)",
+        "Horda (1d4+1) (passiva)"
+      ]
+    },
+    {
+      "id": "adv_027",
+      "name": "Ogro das Ca Vernas",
+      "tier": 1,
+      "type": "Solo",
+      "difficulty": 13,
+      "thresholds": "8/15",
+      "hp": 8,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Porrete: muito próximo",
+      "atkDmg": "1d10+2 fís",
+      "features": [
+        "Aceleração (passiva)",
+        "Arrebentar Ossos (passiva)",
+        "Chuva de Pedregulhos (ação)",
+        "Fúria Violenta (reação)"
+      ]
+    },
+    {
+      "id": "adv_028",
+      "name": "Palaciano",
+      "tier": 1,
+      "type": "Manipulador",
+      "difficulty": 12,
+      "thresholds": "4/8",
+      "hp": 3,
+      "stress": 4,
+      "atkMod": "−4",
+      "atkName": "Adagas: corpo a corpo",
+      "atkDmg": "1d4+2 fís",
+      "features": [
+        "Bode Expiatório (ação)",
+        "Zombaria (ação)"
+      ]
+    },
+    {
+      "id": "adv_029",
+      "name": "Pirata Bruto",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 13,
+      "thresholds": "8/15",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Punhos massivos: corpo a corpo",
+      "atkDmg": "2d6 fís",
+      "features": [
+        "Espadachim (passiva)",
+        "Limpar o Convés (ação)"
+      ]
+    },
+    {
+      "id": "adv_030",
+      "name": "Punhal Escarpado, Bandido",
+      "tier": 1,
+      "type": "Comum",
+      "difficulty": 12,
+      "thresholds": "8/14",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Adagas: corpo a corpo",
+      "atkDmg": "1d8+1 fís",
+      "features": [
+        "Aqui em Cima (passiva)",
+        "Escalador (passiva)"
+      ]
+    },
+    {
+      "id": "adv_031",
+      "name": "Punhal Escarpado, Seteiro",
+      "tier": 1,
+      "type": "Atirador",
+      "difficulty": 13,
+      "thresholds": "4/7",
+      "hp": 3,
+      "stress": 2,
+      "atkMod": "−1",
+      "atkName": "Arco curto: distante",
+      "atkDmg": "1d10+2 fís",
+      "features": [
+        "Tiro furtivo (passiva)"
+      ]
+    },
+    {
+      "id": "adv_032",
+      "name": "Punhal Escarpado, Brigão",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 12,
+      "thresholds": "7/14",
+      "hp": 7,
+      "stress": 4,
+      "atkMod": "−3",
+      "atkName": "Porrete: corpo a corpo",
+      "atkDmg": "1d4+6 fís",
+      "features": [
+        "Peguei, Chefia (passiva)",
+        "Segurar (ação)"
+      ]
+    },
+    {
+      "id": "adv_033",
+      "name": "Punhal Escarpado, Bruxo",
+      "tier": 1,
+      "type": "Assistente",
+      "difficulty": 13,
+      "thresholds": "5/9",
+      "hp": 4,
+      "stress": 4,
+      "atkMod": "+2",
+      "atkName": "Cajado: distante",
+      "atkDmg": "1d6+2 mág",
+      "features": [
+        "Amaldiçoar (ação)",
+        "Fluxo caótico (ação)"
+      ]
+    },
+    {
+      "id": "adv_034",
+      "name": "Punhal Escarpado, Ladrão",
+      "tier": 1,
+      "type": "Lacaio",
+      "difficulty": 9,
+      "thresholds": "Nenhum",
+      "hp": 1,
+      "stress": 1,
+      "atkMod": "−2",
+      "atkName": "Adagas: corpo a corpo",
+      "atkDmg": "2 fís",
+      "features": [
+        "Lacaio (3) (passiva)",
+        "Ataque em Grupo (ação)"
+      ]
+    },
+    {
+      "id": "adv_035",
+      "name": "Punhal Escarpado, Chefe",
+      "tier": 1,
+      "type": "Líder",
+      "difficulty": 13,
+      "thresholds": "7/14",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Dardo: próximo",
+      "atkDmg": "1d8+3 fís",
+      "features": [
+        "Golpe de Misericórdia (ação)",
+        "Táticas (ação)",
+        "Tem Mais de Onde Veio (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_036",
+      "name": "Punhal Escarpado, Sombra",
+      "tier": 1,
+      "type": "Oportunista",
+      "difficulty": 12,
+      "thresholds": "4/8",
+      "hp": 3,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Adagas: corpo a corpo",
+      "atkDmg": "1d4+4 fís",
+      "features": [
+        "Golpe Traiçoeiro (passiva)",
+        "Ocultar (ação)"
+      ]
+    },
+    {
+      "id": "adv_037",
+      "name": "Saqueador",
+      "tier": 1,
+      "type": "Comum",
+      "difficulty": 12,
+      "thresholds": "5/9",
+      "hp": 3,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Dardo: Próximo",
+      "atkDmg": "1d6+2 fís",
+      "features": [
+        "Distanciar (passiva)",
+        "Recuar (reação)"
+      ]
+    },
+    {
+      "id": "adv_038",
+      "name": "Soldado Sil Vestre",
+      "tier": 1,
+      "type": "Comum",
+      "difficulty": 11,
+      "thresholds": "6/11",
+      "hp": 4,
+      "stress": 2,
+      "atkMod": "+0",
+      "atkName": "Foice: corpo a corpo",
+      "atkDmg": "1d8+1 fís",
+      "features": [
+        "Táticas de Bando (passiva)",
+        "Controle Florestal (ação)",
+        "Camuflar-se (reação)"
+      ]
+    },
+    {
+      "id": "adv_039",
+      "name": "Rato Gigante",
+      "tier": 1,
+      "type": "Lacaio",
+      "difficulty": 10,
+      "thresholds": "Nenhum",
+      "hp": 1,
+      "stress": 1,
+      "atkMod": "−4",
+      "atkName": "Garras: corpo a corpo",
+      "atkDmg": "1 fís",
+      "features": [
+        "Lacaio (3) (passiva)",
+        "Ataque em Grupo (ação)"
+      ]
+    },
+    {
+      "id": "adv_040",
+      "name": "Roedor Corrosivo",
+      "tier": 1,
+      "type": "Solo",
+      "difficulty": 14,
+      "thresholds": "8/15",
+      "hp": 8,
+      "stress": 3,
+      "atkMod": "+3",
+      "atkName": "Garras: muito próximo",
+      "atkDmg": "1d12+2 fís",
+      "features": [
+        "Inclemente (3) (passiva)",
+        "Cuspe Ácido (ação)",
+        "Erupção de Terra (ação)",
+        "Sangue ácido (reação)"
+      ]
+    },
+    {
+      "id": "adv_041",
+      "name": "Urso",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 14,
+      "thresholds": "9/17",
+      "hp": 7,
+      "stress": 2,
+      "atkMod": "+1",
+      "atkName": "Garras: corpo a corpo",
+      "atkDmg": "1d8+3 fís",
+      "features": [
+        "Força Avassaladora (passiva)",
+        "Mordida (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_042",
+      "name": "Zumbi Corpulento",
+      "tier": 1,
+      "type": "Brutamonte",
+      "difficulty": 10,
+      "thresholds": "8/15",
+      "hp": 7,
+      "stress": 4,
+      "atkMod": "+2",
+      "atkName": "Pancada: muito próximo",
+      "atkDmg": "1d12+3 fís",
+      "features": [
+        "Lentidão (passiva)",
+        "Lanhar (ação)",
+        "Dilacerar (reação)"
+      ]
+    },
+    {
+      "id": "adv_043",
+      "name": "Zumbi Emendado",
+      "tier": 1,
+      "type": "Solo",
+      "difficulty": 13,
+      "thresholds": "8/15",
+      "hp": 10,
+      "stress": 3,
+      "atkMod": "+4",
+      "atkName": "Braços demais: muito próximo",
+      "atkDmg": "1d20 fís",
+      "features": [
+        "Destrutível (passiva)",
+        "Membros Demais (passiva)",
+        "Berro Atormentado (ação)",
+        "Outro para a Pilha (ação)"
+      ]
+    },
+    {
+      "id": "adv_044",
+      "name": "Zumbi Putrefato",
+      "tier": 1,
+      "type": "Lacaio",
+      "difficulty": 8,
+      "thresholds": "Nenhum",
+      "hp": 1,
+      "stress": 1,
+      "atkMod": "−3",
+      "atkName": "Mordida: corpo a corpo",
+      "atkDmg": "2 fís",
+      "features": [
+        "Lacaio (3) (passiva)",
+        "Ataque em Grupo (ação)"
+      ]
+    },
+    {
+      "id": "adv_045",
+      "name": "Zumbi Faminto",
+      "tier": 1,
+      "type": "Comum",
+      "difficulty": 10,
+      "thresholds": "4/6",
+      "hp": 4,
+      "stress": 1,
+      "atkMod": "+0",
+      "atkName": "Mordida: corpo a corpo",
+      "atkDmg": "1d6+1 fís",
+      "features": [
+        "Eles são muitos (passiva)",
+        "Horripilante (passiva)"
+      ]
+    },
+    {
+      "id": "adv_046",
+      "name": "Horda de Zumbis",
+      "tier": 1,
+      "type": "Horda",
+      "difficulty": 8,
+      "thresholds": "6/12",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "−1",
+      "atkName": "Mordida: corpo a corpo",
+      "atkDmg": "1d10+2 fís",
+      "features": [
+        "Horda (1d4+2) (passiva)",
+        "Exceder (reação)"
+      ]
+    },
+    {
+      "id": "adv_047",
+      "name": "Águia Gigante",
+      "tier": 2,
+      "type": "Oportunista",
+      "difficulty": 14,
+      "thresholds": "8/19",
+      "hp": 4,
+      "stress": 4,
+      "atkMod": "+1",
+      "atkName": "Garras e bico: muito próximo",
+      "atkDmg": "2d6+3 fís",
+      "features": [
+        "Voo (passiva)",
+        "Decolar (ação)",
+        "Rasante Mortal (ação)",
+        "Soltar à Morte (ação)"
+      ]
+    },
+    {
+      "id": "adv_048",
+      "name": "Assassino Envenenador",
+      "tier": 2,
+      "type": "Oportunista",
+      "difficulty": 14,
+      "thresholds": "8/16",
+      "hp": 4,
+      "stress": 4,
+      "atkMod": "+3",
+      "atkName": "Adaga de arremesso envenenada: próximo",
+      "atkDmg": "2d8+1 fís",
+      "features": [
+        "Do Nada (passiva)",
+        "Veneno de Presâmia (passiva)",
+        "Fumaça Vertiginosa (ação)"
+      ]
+    },
+    {
+      "id": "adv_049",
+      "name": "Aparição de Pedra",
+      "tier": 2,
+      "type": "Oportunista",
+      "difficulty": 13,
+      "thresholds": "11/22",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "+3",
+      "atkName": "Mordida e garras: corpo a corpo",
+      "atkDmg": "2d8+6 fís",
+      "features": [
+        "Passo de Pedra (passiva)",
+        "Cilada Pedregosa (ação)",
+        "Rugido de Avalanche (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_050",
+      "name": "Assassino Mestre",
+      "tier": 2,
+      "type": "Líder",
+      "difficulty": 15,
+      "thresholds": "12/25",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+5",
+      "atkName": "Adaga de serra: próximo",
+      "atkDmg": "2d10+2 fís",
+      "features": [
+        "Tarde Demais (passiva)",
+        "Ataque Coordenado (ação)",
+        "Impulso (reação)",
+        "Lâmina sutil (reação)"
+      ]
+    },
+    {
+      "id": "adv_051",
+      "name": "Barão Mercante",
+      "tier": 2,
+      "type": "Manipulador",
+      "difficulty": 15,
+      "thresholds": "9/19",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "−2",
+      "atkName": "Rapieira: corpo a corpo",
+      "atkDmg": "1d6+2 fís",
+      "features": [
+        "Os Melhores que o Dinheiro Pode Comprar (ação)",
+        "Todos Têm um Preço (ação)"
+      ]
+    },
+    {
+      "id": "adv_052",
+      "name": "Caixa de Batalha",
+      "tier": 2,
+      "type": "Solo",
+      "difficulty": 15,
+      "thresholds": "10/20",
+      "hp": 8,
+      "stress": 6,
+      "atkMod": "+2",
+      "atkName": "Pancada: corpo a corpo",
+      "atkDmg": "2d6+3 fís",
+      "features": [
+        "Inclemente (2) (passiva)",
+        "Táticas Aleatórias (ação)",
+        "Sobrecarga (reação)",
+        "Terremoto da Morte (reação)"
+      ]
+    },
+    {
+      "id": "adv_053",
+      "name": "Ca V Aleiro do Reino",
+      "tier": 2,
+      "type": "Líder",
+      "difficulty": 15,
+      "thresholds": "13/26",
+      "hp": 6,
+      "stress": 4,
+      "atkMod": "+4",
+      "atkName": "Espada longa: corpo a corpo",
+      "atkDmg": "2d10+4 fís",
+      "features": [
+        "Armadura Reforçada (passiva)",
+        "Cavaleiro (passiva)",
+        "Ataque Montado (ação)",
+        "Pelo Reino! (ação)"
+      ]
+    },
+    {
+      "id": "adv_054",
+      "name": "Conselheiro Real",
+      "tier": 2,
+      "type": "Manipulador",
+      "difficulty": 14,
+      "thresholds": "8/15",
+      "hp": 3,
+      "stress": 3,
+      "atkMod": "−3",
+      "atkName": "Varinha: distante",
+      "atkDmg": "1d4+3 fís",
+      "features": [
+        "Objeção Devastadora (passiva)",
+        "Bode Expiatório (ação)",
+        "Sussurros Manipuladores (ação)"
+      ]
+    },
+    {
+      "id": "adv_055",
+      "name": "Cortesão",
+      "tier": 2,
+      "type": "Manipulador",
+      "difficulty": 13,
+      "thresholds": "7/13",
+      "hp": 3,
+      "stress": 4,
+      "atkMod": "−3",
+      "atkName": "Adaga: corpo a corpo",
+      "atkDmg": "1d4+3 fís",
+      "features": [
+        "Olhar Abrasador (reação)"
+      ]
+    },
+    {
+      "id": "adv_056",
+      "name": "Crânio do Caos",
+      "tier": 2,
+      "type": "Atirador",
+      "difficulty": 15,
+      "thresholds": "8/16",
+      "hp": 5,
+      "stress": 4,
+      "atkMod": "+2",
+      "atkName": "Raio de energia: próximo",
+      "atkDmg": "2d8+3 mág",
+      "features": [
+        "Levitação (passiva)",
+        "Proteção (passiva)",
+        "Explosão Mágica (ação)",
+        "Sorver Magia (ação)"
+      ]
+    },
+    {
+      "id": "adv_057",
+      "name": "Cul Tista Adepto",
+      "tier": 2,
+      "type": "Assistente",
+      "difficulty": 14,
+      "thresholds": "9/18",
+      "hp": 4,
+      "stress": 6,
+      "atkMod": "+2",
+      "atkName": "Cajado de runas: distante",
+      "atkDmg": "2d4+3 mág",
+      "features": [
+        "Ataque Inquietante (ação)",
+        "Grilhões de Sombra (ação)",
+        "Manto dos Caídos (ação)",
+        "Seu Medo É Meu Refúgio (reação)"
+      ]
+    },
+    {
+      "id": "adv_058",
+      "name": "Cul Tista Sicário",
+      "tier": 2,
+      "type": "Oportunista",
+      "difficulty": 15,
+      "thresholds": "9/17",
+      "hp": 4,
+      "stress": 4,
+      "atkMod": "+2",
+      "atkName": "Faca longa: corpo a corpo",
+      "atkDmg": "2d8+4 fís",
+      "features": [
+        "Abraço da Sombra (passiva)",
+        "Não Fique Para Trás (ação)"
+      ]
+    },
+    {
+      "id": "adv_059",
+      "name": "Enguias-elétricas",
+      "tier": 2,
+      "type": "Horda",
+      "difficulty": 14,
+      "thresholds": "10/20",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "+0",
+      "atkName": "Mordida chocante: corpo a corpo",
+      "atkDmg": "2d6+4 fís",
+      "features": [
+        "Horda (2d4+1) (passiva)",
+        "Choque Paralisante (ação)"
+      ]
+    },
+    {
+      "id": "adv_060",
+      "name": "Espectro Arqueiro",
+      "tier": 2,
+      "type": "Atirador",
+      "difficulty": 13,
+      "thresholds": "6/14",
+      "hp": 3,
+      "stress": 3,
+      "atkMod": "+3",
+      "atkName": "Arco longo: distante",
+      "atkDmg": "2d10+2 fís",
+      "features": [
+        "Fantasma (passiva)",
+        "Escolher Alvo (ação)"
+      ]
+    },
+    {
+      "id": "adv_061",
+      "name": "Esquadrão de Arqueiros",
+      "tier": 2,
+      "type": "Horda",
+      "difficulty": 13,
+      "thresholds": "8/16",
+      "hp": 4,
+      "stress": 3,
+      "atkMod": "+0",
+      "atkName": "Arco longo: distante",
+      "atkDmg": "2d6+3 fís",
+      "features": [
+        "Horda (1d6+3) (passiva)",
+        "Saraivada Concentrada (ação)",
+        "Saraivada Focada (ação)"
+      ]
+    },
+    {
+      "id": "adv_062",
+      "name": "Espectro Guardião",
+      "tier": 2,
+      "type": "Comum",
+      "difficulty": 15,
+      "thresholds": "7/15",
+      "hp": 4,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Lança: muito próximo",
+      "atkDmg": "2d8+1 fís",
+      "features": [
+        "Fantasma (passiva)",
+        "Lâmina Túmular (ação)"
+      ]
+    },
+    {
+      "id": "adv_063",
+      "name": "Espião",
+      "tier": 2,
+      "type": "Manipulador",
+      "difficulty": 15,
+      "thresholds": "8/17",
+      "hp": 4,
+      "stress": 3,
+      "atkMod": "−2",
+      "atkName": "Adaga: corpo a corpo",
+      "atkDmg": "2d6+3 fís",
+      "features": [
+        "Descobrir Segredos (ação)",
+        "Escondido à Vista (reação)"
+      ]
+    },
+    {
+      "id": "adv_064",
+      "name": "Experimento Fracassado",
+      "tier": 2,
+      "type": "Comum",
+      "difficulty": 13,
+      "thresholds": "12/23",
+      "hp": 3,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Mordida e garras: corpo a corpo",
+      "atkDmg": "2d6+5 fís",
+      "features": [
+        "Resistência Distorcida (passiva)",
+        "Investida Cambaleante (ação)",
+        "Exceder (reação)"
+      ]
+    },
+    {
+      "id": "adv_065",
+      "name": "Gigante Lutador",
+      "tier": 2,
+      "type": "Brutamonte",
+      "difficulty": 15,
+      "thresholds": "14/28",
+      "hp": 7,
+      "stress": 4,
+      "atkMod": "+2",
+      "atkName": "Martelo de guerra: muito próximo",
+      "atkDmg": "2d12+3 fís",
+      "features": [
+        "Aríete (ação)",
+        "Contra-ataque Sanguinário (reação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_066",
+      "name": "Gigante Mestre das Feras",
+      "tier": 2,
+      "type": "Líder",
+      "difficulty": 16,
+      "thresholds": "12/24",
+      "hp": 6,
+      "stress": 5,
+      "atkMod": "+2",
+      "atkName": "Arco longo: distante",
+      "atkDmg": "2d8+4 fís",
+      "features": [
+        "Dois por Um (passiva)",
+        "Companhia Mortal (ação)",
+        "Pregar no Chão (ação)"
+      ]
+    },
+    {
+      "id": "adv_067",
+      "name": "Górgona",
+      "tier": 2,
+      "type": "Solo",
+      "difficulty": 15,
+      "thresholds": "13/25",
+      "hp": 9,
+      "stress": 3,
+      "atkMod": "+4",
+      "atkName": "Arco curto fúlgido: distante",
+      "atkDmg": "2d20+3 mág",
+      "features": [
+        "Flechas Fúlgidas (passiva)",
+        "Inclemente (2) (passiva)",
+        "Coroa de Serpentes (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_068",
+      "name": "Mago de Batalha",
+      "tier": 2,
+      "type": "Atirador",
+      "difficulty": 16,
+      "thresholds": "11/23",
+      "hp": 5,
+      "stress": 6,
+      "atkMod": "+4",
+      "atkName": "Cajado: distante",
+      "atkDmg": "2d10+4 mág",
+      "features": [
+        "Teleporte de Batalha (passiva)",
+        "Artilharia Arcana (ação)",
+        "Erupção (ação)",
+        "Recuperar Esfera de Proteção (ação)"
+      ]
+    },
+    {
+      "id": "adv_069",
+      "name": "Patife Mascarado",
+      "tier": 2,
+      "type": "Oportunista",
+      "difficulty": 14,
+      "thresholds": "8/17",
+      "hp": 4,
+      "stress": 5,
+      "atkMod": "+3",
+      "atkName": "Sabre: corpo a corpo",
+      "atkDmg": "2d8+3 fís",
+      "features": [
+        "Mãos Ágeis (ação)",
+        "Plano de Fuga (ação)"
+      ]
+    },
+    {
+      "id": "adv_070",
+      "name": "Matilha Demoníaca",
+      "tier": 2,
+      "type": "Horda",
+      "difficulty": 15,
+      "thresholds": "11/23",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "+0",
+      "atkName": "Garras e presas: corpo a corpo",
+      "atkDmg": "2d8+2 fís",
+      "features": [
+        "Horda (2d4+1) (passiva)",
+        "Uivo Apavorante (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_071",
+      "name": "Minotauro Arrasador",
+      "tier": 2,
+      "type": "Brutamonte",
+      "difficulty": 16,
+      "thresholds": "14/27",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+2",
+      "atkName": "Machado de batalha: muito próximo",
+      "atkDmg": "2d8+5 fís",
+      "features": [
+        "Vocês Vão Se Ver Comigo (passiva)",
+        "Estouro (ação)",
+        "Sanguinolência (ação)"
+      ]
+    },
+    {
+      "id": "adv_072",
+      "name": "Oscilume Jovem",
+      "tier": 2,
+      "type": "Solo",
+      "difficulty": 14,
+      "thresholds": "13/26",
+      "hp": 10,
+      "stress": 5,
+      "atkMod": "+3",
+      "atkName": "Asas afiadas: muito próximo",
+      "atkDmg": "2d10+4 fís",
+      "features": [
+        "Inclemente (3) (passiva)",
+        "Acuidade Inigualável (passiva)",
+        "Dança Mental (ação)",
+        "Sopro Alucinógeno (reação)"
+      ]
+    },
+    {
+      "id": "adv_073",
+      "name": "Portador dos Segredos",
+      "tier": 2,
+      "type": "Líder",
+      "difficulty": 16,
+      "thresholds": "13/26",
+      "hp": 7,
+      "stress": 4,
+      "atkMod": "+3",
+      "atkName": "Cajado místico: distante",
+      "atkDmg": "2d12 mág",
+      "features": [
+        "Aproveitar o Momento (ação)",
+        "Matilha Demoníaca (reação)",
+        "Ritual de Invocação (reação)",
+        "Vontade do Mestre (reação)"
+      ]
+    },
+    {
+      "id": "adv_074",
+      "name": "Predador Mortal",
+      "tier": 2,
+      "type": "Líder",
+      "difficulty": 16,
+      "thresholds": "15/27",
+      "hp": 6,
+      "stress": 4,
+      "atkMod": "+5",
+      "atkName": "Dilacerar: muito próximo",
+      "atkDmg": "2d12+1 fís",
+      "features": [
+        "Aterrorizante (passiva)",
+        "Marcado para Morrer (ação)",
+        "Morte Inevitável (ação)",
+        "Ataque Violento (reação)"
+      ]
+    },
+    {
+      "id": "adv_075",
+      "name": "Sereia",
+      "tier": 2,
+      "type": "Oportunista",
+      "difficulty": 14,
+      "thresholds": "9/18",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Maxilar distendido: corpo a corpo",
+      "atkDmg": "2d6+3 fís",
+      "features": [
+        "Público em Transe (passiva)",
+        "Canção Fascinante (ação)"
+      ]
+    },
+    {
+      "id": "adv_076",
+      "name": "Soldado de Elite",
+      "tier": 2,
+      "type": "Comum",
+      "difficulty": 15,
+      "thresholds": "9/18",
+      "hp": 4,
+      "stress": 3,
+      "atkMod": "+1",
+      "atkName": "Lança: muito próximo",
+      "atkDmg": "2d8+4 fís",
+      "features": [
+        "Reforçar (ação)",
+        "Lealdade do Vassalo (reação)"
+      ]
+    },
+    {
+      "id": "adv_077",
+      "name": "Tubarão",
+      "tier": 2,
+      "type": "Brutamonte",
+      "difficulty": 14,
+      "thresholds": "14/28",
+      "hp": 7,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Mandíbula dentuça: muito próximo",
+      "atkDmg": "2d12+1 fís",
+      "features": [
+        "Aterrorizante (passiva)",
+        "Mordida Lacerante (passiva)",
+        "Sangue na água (reação)"
+      ]
+    },
+    {
+      "id": "adv_078",
+      "name": "Autômato Sentinela",
+      "tier": 3,
+      "type": "Brutamonte",
+      "difficulty": 17,
+      "thresholds": "21/40",
+      "hp": 6,
+      "stress": 3,
+      "atkMod": "+3",
+      "atkName": "Maça potente: muito próximo",
+      "atkDmg": "2d12+1 fís",
+      "features": [
+        "Pancada Cinética (passiva)",
+        "Encaixotar (ação)",
+        "Tiro de Mana (ação)",
+        "Impulso (reação)"
+      ]
+    },
+    {
+      "id": "adv_079",
+      "name": "Autômato Torreta",
+      "tier": 3,
+      "type": "Atirador",
+      "difficulty": 16,
+      "thresholds": "20/32",
+      "hp": 5,
+      "stress": 4,
+      "atkMod": "+3",
+      "atkName": "Canhão mecanomágico: distante",
+      "atkDmg": "3d10+3 mág",
+      "features": [
+        "Fogo Lento (passiva)",
+        "Marcar Alvo (ação)",
+        "Concentrar Fogo (reação)",
+        "Detonação (reação)"
+      ]
+    },
+    {
+      "id": "adv_080",
+      "name": "Autômato Carcereiro",
+      "tier": 3,
+      "type": "Assistente",
+      "difficulty": 16,
+      "thresholds": "19/33",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Corpo Esmagador: muito próximo",
+      "atkDmg": "3d6+2 fís",
+      "features": [
+        "Escudo Defensivo (passiva)",
+        "Prender (ação)"
+      ]
+    },
+    {
+      "id": "adv_081",
+      "name": "Ca V Aleiro Cervo",
+      "tier": 3,
+      "type": "Comum",
+      "difficulty": 17,
+      "thresholds": "19/36",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+3",
+      "atkName": "Espada de vinhas: corpo a corpo",
+      "atkDmg": "3d8+3 fis",
+      "features": [
+        "Aqui em Cima (passiva)",
+        "Lâmina da Floresta (ação)",
+        "Armadura de Espinhos (reação)"
+      ]
+    },
+    {
+      "id": "adv_082",
+      "name": "Demônio da a V Areza",
+      "tier": 3,
+      "type": "Assistente",
+      "difficulty": 17,
+      "thresholds": "15/29",
+      "hp": 6,
+      "stress": 5,
+      "atkMod": "+2",
+      "atkName": "Mandíbula faminta: corpo a corpo",
+      "atkDmg": "3d6+5 mág",
+      "features": [
+        "Números Vão Subir (passiva)",
+        "Tudo Tem um Preço (passiva)",
+        "Tempo é Dinheiro (ação)"
+      ]
+    },
+    {
+      "id": "adv_083",
+      "name": "Demônio do Desespero",
+      "tier": 3,
+      "type": "Oportunista",
+      "difficulty": 17,
+      "thresholds": "18/35",
+      "hp": 6,
+      "stress": 5,
+      "atkMod": "+3",
+      "atkName": "Raio miasmático: distante",
+      "atkDmg": "3d6+1 mág",
+      "features": [
+        "Profundezas do Desespero (passiva)",
+        "Esforço é Inútil (ação)",
+        "Impulso (reação)",
+        "Amigos São uma Decepção (reação)"
+      ]
+    },
+    {
+      "id": "adv_084",
+      "name": "Demônio da Inveja",
+      "tier": 3,
+      "type": "Atirador",
+      "difficulty": 17,
+      "thresholds": "17/30",
+      "hp": 6,
+      "stress": 6,
+      "atkMod": "+4",
+      "atkName": "Ataque psíquico: distante",
+      "atkDmg": "3d8+3 mág",
+      "features": [
+        "Mente Desprotegida (passiva)",
+        "Minha Vez (reação)",
+        "Agora É Meu! (reação)",
+        "Rivalidade (reação)"
+      ]
+    },
+    {
+      "id": "adv_085",
+      "name": "Demônio da Soberba",
+      "tier": 3,
+      "type": "Líder",
+      "difficulty": 18,
+      "thresholds": "18/36",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+4",
+      "atkName": "Lança perfeita: muito próximo",
+      "atkDmg": "3d10 fís",
+      "features": [
+        "Aterrorizante (passiva)",
+        "Dobro ou Nada (passiva)",
+        "Perícia Inigualável (ação)",
+        "Raiz da Perversidade (ação)"
+      ]
+    },
+    {
+      "id": "adv_086",
+      "name": "Demônio da Ira",
+      "tier": 3,
+      "type": "Brutamonte",
+      "difficulty": 17,
+      "thresholds": "22/40",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+3",
+      "atkName": "Punhos: muito próximo",
+      "atkDmg": "3d8+1 mág",
+      "features": [
+        "Ira Implacável (passiva)",
+        "Calor da Batalha (ação)",
+        "Retaliação (reação)",
+        "Sangue e almas (reação)"
+      ]
+    },
+    {
+      "id": "adv_087",
+      "name": "Dragão do Gelo Jovem",
+      "tier": 3,
+      "type": "Solo",
+      "difficulty": 18,
+      "thresholds": "21/41",
+      "hp": 10,
+      "stress": 6,
+      "atkMod": "+7",
+      "atkName": "Mordida e garras: próximo",
+      "atkDmg": "4d10 fís",
+      "features": [
+        "Desespero (passiva)",
+        "Inclemente (3) (passiva)",
+        "Romper e Esmagar (passiva)",
+        "Avalanche (ação)"
+      ]
+    },
+    {
+      "id": "adv_088",
+      "name": "Dríade",
+      "tier": 3,
+      "type": "Líder",
+      "difficulty": 16,
+      "thresholds": "24/38",
+      "hp": 8,
+      "stress": 5,
+      "atkMod": "+4",
+      "atkName": "Arco curto outonal: distante",
+      "atkDmg": "3d10+1 fís",
+      "features": [
+        "Área de Espinhos (ação)",
+        "Cultivar Mudas (ação)",
+        "Todos Um (reação)"
+      ]
+    },
+    {
+      "id": "adv_089",
+      "name": "Ente Carv Alho",
+      "tier": 3,
+      "type": "Brutamonte",
+      "difficulty": 17,
+      "thresholds": "22/40",
+      "hp": 7,
+      "stress": 4,
+      "atkMod": "+2",
+      "atkName": "Galho: muito próximo",
+      "atkDmg": "3d8+2 fís",
+      "features": [
+        "Só Uma Árvore (passiva)",
+        "Barragem de Sementes (ação)",
+        "Enraizar (ação)"
+      ]
+    },
+    {
+      "id": "adv_090",
+      "name": "Grande Elemental da Água",
+      "tier": 3,
+      "type": "Assistente",
+      "difficulty": 17,
+      "thresholds": "17/34",
+      "hp": 5,
+      "stress": 5,
+      "atkMod": "+3",
+      "atkName": "Onda devastadora: muito próximo",
+      "atkDmg": "3d4+1 mág",
+      "features": [
+        "Afogar (ação)",
+        "Jato D’água (ação)",
+        "Maré Alta (reação)"
+      ]
+    },
+    {
+      "id": "adv_091",
+      "name": "Grande Elemental da Terra",
+      "tier": 3,
+      "type": "Brutamonte",
+      "difficulty": 17,
+      "thresholds": "22/40",
+      "hp": 10,
+      "stress": 4,
+      "atkMod": "+7",
+      "atkName": "Punho de pedra: muito próximo",
+      "atkDmg": "3d10+1 fís",
+      "features": [
+        "Lentidão (passiva)",
+        "Objeto Fixo (passiva)",
+        "Soterrar (passiva)",
+        "Deslizamento (ação)"
+      ]
+    },
+    {
+      "id": "adv_092",
+      "name": "Lodo Verde Gigante",
+      "tier": 3,
+      "type": "Oportunista",
+      "difficulty": 15,
+      "thresholds": "15/30",
+      "hp": 7,
+      "stress": 4,
+      "atkMod": "+3",
+      "atkName": "Tentáculo de lodo: corpo a corpo",
+      "atkDmg": "3d8+1 mág",
+      "features": [
+        "Forma Ácida (passiva)",
+        "Lentidão (passiva)",
+        "Envolver (ação)",
+        "Agora São Dois (reação)"
+      ]
+    },
+    {
+      "id": "adv_093",
+      "name": "Monarca",
+      "tier": 3,
+      "type": "Manipulador",
+      "difficulty": 16,
+      "thresholds": "16/32",
+      "hp": 6,
+      "stress": 5,
+      "atkMod": "+0",
+      "atkName": "Martelo de guerra: corpo a corpo",
+      "atkDmg": "3d6+3 fís",
+      "features": [
+        "Execute Eles! (ação)",
+        "Guarda da Coroa (ação)",
+        "Casus Belli (reação)"
+      ]
+    },
+    {
+      "id": "adv_094",
+      "name": "Morcego Atroz",
+      "tier": 3,
+      "type": "Oportunista",
+      "difficulty": 14,
+      "thresholds": "16/30",
+      "hp": 5,
+      "stress": 3,
+      "atkMod": "+2",
+      "atkName": "Garras e presas: corpo a corpo",
+      "atkDmg": "2d6+7 fís",
+      "features": [
+        "Voador (passiva)",
+        "Guincho (ação)",
+        "Guardião (reação)"
+      ]
+    },
+    {
+      "id": "adv_095",
+      "name": "Hidra",
+      "tier": 3,
+      "type": "Solo",
+      "difficulty": 18,
+      "thresholds": "19/35",
+      "hp": 10,
+      "stress": 5,
+      "atkMod": "+3",
+      "atkName": "Mordida: próximo",
+      "atkDmg": "2d12+2 fís",
+      "features": [
+        "Bicho de Várias Cabeças (passiva)",
+        "Inclemente (X) (passiva)",
+        "Berro Aterrorizante (ação)",
+        "Regeneração (ação)"
+      ]
+    },
+    {
+      "id": "adv_096",
+      "name": "V Ampiro",
+      "tier": 3,
+      "type": "Comum",
+      "difficulty": 16,
+      "thresholds": "18/35",
+      "hp": 5,
+      "stress": 4,
+      "atkMod": "+3",
+      "atkName": "Rapieira: corpo a corpo",
+      "atkDmg": "3d8 fís",
+      "features": [
+        "Mordida Vampírica (ação)",
+        "Forma de Névoa (reação)"
+      ]
+    },
+    {
+      "id": "adv_097",
+      "name": "Oscilume Adul To",
+      "tier": 3,
+      "type": "Solo",
+      "difficulty": 17,
+      "thresholds": "20/35",
+      "hp": 12,
+      "stress": 6,
+      "atkMod": "+3",
+      "atkName": "Asas afiadas: muito próximo",
+      "atkDmg": "3d20 fís",
+      "features": [
+        "Inclemente (4) (passiva)",
+        "Nunca Erra (passiva)",
+        "Voo Mortal (passiva)",
+        "Dança Mental (ação)"
+      ]
+    },
+    {
+      "id": "adv_098",
+      "name": "V Ampiro Mestre",
+      "tier": 3,
+      "type": "Líder",
+      "difficulty": 17,
+      "thresholds": "22/42",
+      "hp": 6,
+      "stress": 6,
+      "atkMod": "+5",
+      "atkName": "Rapieira: corpo a corpo",
+      "atkDmg": "2d20+4 fís",
+      "features": [
+        "Aterrorizante (passiva)",
+        "Olhe nos Meus Olhos (passiva)",
+        "Começou a Caçada (ação)",
+        "Consumir Seguidores (ação)"
+      ]
+    },
+    {
+      "id": "adv_099",
+      "name": "Arquinecromante",
+      "tier": 4,
+      "type": "Líder",
+      "difficulty": 21,
+      "thresholds": "33/66",
+      "hp": 9,
+      "stress": 8,
+      "atkMod": "+6",
+      "atkName": "Raio necrótico: distante",
+      "atkDmg": "4d12+8 mág",
+      "features": [
+        "Dança da Morte (ação)",
+        "Feixe Decadente (ação)",
+        "Portões da Morte (ação)",
+        "Hoje Não, Meus Caros (reação)"
+      ]
+    },
+    {
+      "id": "adv_100",
+      "name": "Caído, Feiticeiro",
+      "tier": 4,
+      "type": "Assistente",
+      "difficulty": 19,
+      "thresholds": "26/42",
+      "hp": 6,
+      "stress": 5,
+      "atkMod": "+4",
+      "atkName": "Cajado Corrupto: distante",
+      "atkDmg": "4d6+10 mág",
+      "features": [
+        "Conflagração (ação)",
+        "Prisão de Pesadelos (ação)",
+        "Escorregadio (reação)",
+        "Grilhões da Culpa (reação)"
+      ]
+    },
+    {
+      "id": "adv_101",
+      "name": "Caído, General Arrasa-reinos",
+      "tier": 4,
+      "type": "Solo",
+      "difficulty": 20,
+      "thresholds": "36/66",
+      "hp": 8,
+      "stress": 5,
+      "atkMod": "+7",
+      "atkName": "Chicote de farpas: próximo",
+      "atkDmg": "4d8+7 fís",
+      "features": [
+        "Armadura de Brasas (passiva)",
+        "Inclemente (2) (passiva)",
+        "Chicote Atormentador (ação)",
+        "Arauto da Ruína (reação)"
+      ]
+    },
+    {
+      "id": "adv_102",
+      "name": "Caído, General Campeão Invicto",
+      "tier": 4,
+      "type": "Solo",
+      "difficulty": 18,
+      "thresholds": "35/58",
+      "hp": 11,
+      "stress": 5,
+      "atkMod": "+8",
+      "atkName": "Espada quebra-corações: muito próximo",
+      "atkDmg": "4d12+13 fís",
+      "features": [
+        "Armadura Inconstante (passiva)",
+        "Inclemente (3) (passiva)",
+        "Golpe Destruidor (ação)",
+        "Infindáveis Legiões (ação)"
+      ]
+    },
+    {
+      "id": "adv_103",
+      "name": "Dragão Vulcânico, Flagelo de Magma",
+      "tier": 4,
+      "type": "Solo",
+      "difficulty": 20,
+      "thresholds": "30/58",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+9",
+      "atkName": "Garras cobertas de lava: próximo",
+      "atkDmg": "4d12+4 fís",
+      "features": [
+        "Inclemente (3) (passiva)",
+        "Escamas Rachadas (passiva)",
+        "Erupção (ação)",
+        "Poder Pulverizante (ação)"
+      ]
+    },
+    {
+      "id": "adv_104",
+      "name": "Dragão Vulcânico, Predador de Obsidiana",
+      "tier": 4,
+      "type": "Solo",
+      "difficulty": 19,
+      "thresholds": "33/65",
+      "hp": 6,
+      "stress": 5,
+      "atkMod": "+8",
+      "atkName": "Garras de obsidiana: próximo",
+      "atkDmg": "4d10+4 fis",
+      "features": [
+        "Escamas de Obsidiana (passiva)",
+        "Inclemente (2) (passiva)",
+        "Voador (passiva)",
+        "Bomba Rasante (ação)"
+      ]
+    },
+    {
+      "id": "adv_105",
+      "name": "Dragão Vulcânico, Tirano das Cinzas",
+      "tier": 4,
+      "type": "Solo",
+      "difficulty": 18,
+      "thresholds": "29/55",
+      "hp": 8,
+      "stress": 5,
+      "atkMod": "+10",
+      "atkName": "Garras e dentes: próximo",
+      "atkDmg": "4d12+15 fís",
+      "features": [
+        "Acuado (passiva)",
+        "Asas Feridas (passiva)",
+        "Inclemente (4) (passiva)",
+        "Reduzir a Cinzas (passiva)"
+      ]
+    },
+    {
+      "id": "adv_106",
+      "name": "Exal Tado, Arqueiro",
+      "tier": 4,
+      "type": "Atirador",
+      "difficulty": 19,
+      "thresholds": "25/45",
+      "hp": 3,
+      "stress": 2,
+      "atkMod": "+4",
+      "atkName": "Arco longo santo: distante",
+      "atkDmg": "4d8+8 fís",
+      "features": [
+        "Punição dos Culpados (passiva)",
+        "Saraivada Divina (ação)"
+      ]
+    },
+    {
+      "id": "adv_107",
+      "name": "Kraken",
+      "tier": 4,
+      "type": "Solo",
+      "difficulty": 20,
+      "thresholds": "35/70",
+      "hp": 11,
+      "stress": 8,
+      "atkMod": "+7",
+      "atkName": "Tentáculos: próximo",
+      "atkDmg": "4d12+10 fís",
+      "features": [
+        "Inclemente (3) (passiva)",
+        "Múltiplos Tentáculos (passiva)",
+        "Agarrar e Afogar (ação)",
+        "Jato Fervente (ação)"
+      ]
+    },
+    {
+      "id": "adv_108",
+      "name": "Oráculo da Perdição",
+      "tier": 4,
+      "type": "Solo",
+      "difficulty": 20,
+      "thresholds": "38/68",
+      "hp": 11,
+      "stress": 10,
+      "atkMod": "+8",
+      "atkName": "Ataque psíquico: distante",
+      "atkDmg": "4d8+9 mág",
+      "features": [
+        "Aterrorizante (passiva)",
+        "Fechar Paredes (passiva)",
+        "Invocar Atormentadores (ação)",
+        "Prever Destino (ação)"
+      ]
+    },
+    {
+      "id": "adv_109",
+      "name": "Reinos Exteriores, Abominação",
+      "tier": 4,
+      "type": "Brutamonte",
+      "difficulty": 19,
+      "thresholds": "35/71",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+2d4",
+      "atkName": "Pseudópode gigante: muito próximo",
+      "atkDmg": "4d6+13 mág",
+      "features": [
+        "Forma Caótica (passiva)",
+        "Presença Desconcertante (passiva)",
+        "Abalar Realidade (ação)",
+        "Forma Irreal (reação)"
+      ]
+    },
+    {
+      "id": "adv_110",
+      "name": "Serafim Supremo",
+      "tier": 4,
+      "type": "Líder",
+      "difficulty": 20,
+      "thresholds": "37/70",
+      "hp": 7,
+      "stress": 5,
+      "atkMod": "+8",
+      "atkName": "Espada sagrada: muito próximo",
+      "atkDmg": "4d10+10 fís",
+      "features": [
+        "Inclemente (3) (passiva)",
+        "Voo Divino (passiva)",
+        "Julgamento (ação)",
+        "Raios Divinos (ação)"
+      ]
+    },
+    {
+      "id": "adv_111",
+      "name": "Zumbi Aperfeiçoado",
+      "tier": 4,
+      "type": "Brutamonte",
+      "difficulty": 20,
+      "thresholds": "40/70",
+      "hp": 9,
+      "stress": 4,
+      "atkMod": "+4",
+      "atkName": "Machado grande: muito próximo",
+      "atkDmg": "4d12+15 fís",
+      "features": [
+        "Aterrorizante (passiva)",
+        "Presença Aterradora (passiva)",
+        "Golpe Perfeito (ação)",
+        "Oportunista (reação)"
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "id": "env_01",
+      "name": "Bosque Esquecido",
+      "tier": 1,
+      "type": "Exploração",
+      "difficulty": "11",
+      "impulses": "atrair os curiosos, ecoar o passado",
+      "desc": "Um antigo bosque druídico abandonado e retomado pela natureza."
+    },
+    {
+      "id": "env_02",
+      "name": "Ascenção Íngreme",
+      "tier": 1,
+      "type": "Travessia",
+      "difficulty": "12",
+      "impulses": "atirar despreparados às rochas, atrair pessoas com",
+      "desc": "Um penhasco rochoso e íngreme, alto o suficiente para oferecer perigo."
+    },
+    {
+      "id": "env_03",
+      "name": "Emboscada",
+      "tier": 1,
+      "type": "Evento",
+      "difficulty": "especial",
+      "impulses": "agrupar-se, escapar, proteger os mais vulneráveis",
+      "desc": "Uma emboscada feita pelo grupo a fim de surpreender um adversário."
+    },
+    {
+      "id": "env_04",
+      "name": "Emboscados",
+      "tier": 1,
+      "type": "Evento",
+      "difficulty": "especial",
+      "impulses": "dividir, cercar, subjugar",
+      "desc": "Uma emboscada feita para pegar o grupo desprevenido."
+    },
+    {
+      "id": "env_05",
+      "name": "Localidade Estratégica",
+      "tier": 1,
+      "type": "Social",
+      "difficulty": "12",
+      "impulses": "levar os desesperados à ruína, lucrar com esperanças vãs",
+      "desc": "Uma pequena cidade na fronteira de uma nação ou região, próxima"
+    },
+    {
+      "id": "env_06",
+      "name": "Manancial Raivoso",
+      "tier": 1,
+      "type": "Travessia",
+      "difficulty": "10",
+      "impulses": "arrastar despreparados, cruzar bancos de areia,",
+      "desc": "Um rio de águas velozes, sem ponte para travessia, e profundo"
+    },
+    {
+      "id": "env_07",
+      "name": "Ta Verna Local",
+      "tier": 1,
+      "type": "Social",
+      "difficulty": "10",
+      "impulses": "dar oportunidades aos aventureiros, juntar a comunidade",
+      "desc": "Uma taverna muito animada que serve de local de encontro na cidade."
+    },
+    {
+      "id": "env_08",
+      "name": "Mercado Movimentado",
+      "tier": 1,
+      "type": "Social",
+      "difficulty": "10",
+      "impulses": "comprar barato e vender caro, instigar e atrair com",
+      "desc": "Ocoração econômico de um assentamento, com artesãos locais,"
+    },
+    {
+      "id": "env_09",
+      "name": "Cidade Assombrada",
+      "tier": 2,
+      "type": "Exploração",
+      "difficulty": "14",
+      "impulses": "desorientar e confundir, replicar calamidades",
+      "desc": "Uma cidade abandonada e assombrada por espíritos de eras passadas."
+    },
+    {
+      "id": "env_10",
+      "name": "Passagem Montanhosa",
+      "tier": 2,
+      "type": "Travessia",
+      "difficulty": "15",
+      "impulses": "cobrar um preço alto em energia e suprimentos, revelar",
+      "desc": "Picos rochosos que atravessam as nuvens com caminhos e"
+    },
+    {
+      "id": "env_11",
+      "name": "Ritual de Cul Tistas",
+      "tier": 2,
+      "type": "Evento",
+      "difficulty": "14",
+      "impulses": "profanar a terra, unir o Plano Mortal aos Círculos Inferiores",
+      "desc": "Um culto dos Deuses Caídos que se reúne ao redor do símbolo de"
+    },
+    {
+      "id": "env_12",
+      "name": "Templo Exal Tado",
+      "tier": 2,
+      "type": "Social",
+      "difficulty": "13",
+      "impulses": "ajudar e socorrer os fiéis, conectar o Plano Mortal",
+      "desc": "Um templo movimentado e bem-cuidado, que oferece curas e"
+    },
+    {
+      "id": "env_13",
+      "name": "Cerco Ao Castelo",
+      "tier": 3,
+      "type": "Evento",
+      "difficulty": "17",
+      "impulses": "criar tensão, eliminar a vontade de lutar, quebrar a muralha",
+      "desc": "Um cerco ativo com atacantes tentando entrar num castelo fortificado."
+    },
+    {
+      "id": "env_14",
+      "name": "Batalha Campal",
+      "tier": 3,
+      "type": "Evento",
+      "difficulty": "17",
+      "impulses": "derramar sangue por ganância e glória, tomar pessoas,",
+      "desc": "Um combate massivo entre dois grupos de combatentes armados."
+    },
+    {
+      "id": "env_15",
+      "name": "Coração Ardente da Floresta",
+      "tier": 3,
+      "type": "Exploração",
+      "difficulty": "16",
+      "impulses": "corromper as matas, criar um ritmo estranho a ser",
+      "desc": "Cinzas azuladas preenchem o ar ao redor de uma imensa árvore"
+    },
+    {
+      "id": "env_16",
+      "name": "Corte Imperial",
+      "tier": 4,
+      "type": "Social",
+      "difficulty": "20",
+      "impulses": "justificar e perpetuar o poder do império, seduzir rivais",
+      "desc": "Omajestoso domínio de um império poderoso, ricamente decorado"
+    },
+    {
+      "id": "env_17",
+      "name": "Ossuário do Necromante",
+      "tier": 4,
+      "type": "Exploração",
+      "difficulty": "19",
+      "impulses": "confundir intrusos, liberar uma onda de mortos-vivos,",
+      "desc": "Uma cripta empoeirada com uma biblioteca, corredores confusos e"
+    },
+    {
+      "id": "env_18",
+      "name": "Usurpação Divina",
+      "tier": 4,
+      "type": "Evento",
+      "difficulty": "20",
+      "impulses": "coletar poder, inspirar temor, silenciar dissidentes",
+      "desc": "Um ritual massivo projetado para derrubar os portões da Graça"
+    },
+    {
+      "id": "env_19",
+      "name": "Reino do Caos",
+      "tier": 4,
+      "type": "Travessia",
+      "difficulty": "20",
+      "impulses": "aniquilar certezas, consumir poder, desafiar a lógica",
+      "desc": "Espaço sobrenatural, onde leis da realidade são instáveis e perigosas."
+    }
+  ],
+  "treasures": [
+    {
+      "id": "tr_i_01",
+      "roll": 1,
+      "kind": "Item",
+      "name": "Saco de Dormir de Qualidade",
+      "desc": "Durante o repouso, você automaticamente recupera 1 Ponto de Fadiga."
+    },
+    {
+      "id": "tr_i_02",
+      "roll": 2,
+      "kind": "Item",
+      "name": "Apito-flauta",
+      "desc": "Este apito artesanal tem um som bastante marcante. Quando assoprado, seu timbre estridente pode ser ouvido em um raio de 1 km e meio."
+    },
+    {
+      "id": "tr_i_03",
+      "roll": 3,
+      "kind": "Item",
+      "name": "Aljava de Carga",
+      "desc": "Quando acertar um ataque feito com uma flecha que estava nesta aljava, você recebe um bônus na rolagem de dano igual ao seu patamar."
+    },
+    {
+      "id": "tr_i_04",
+      "roll": 4,
+      "kind": "Item",
+      "name": "Tocha de Alistair",
+      "desc": "Você pode acender esta tocha mágica sempre que desejar. Aluz das chamas preenche um espaço muito maior do que deveria, o suficiente para iluminar uma caverna como se fosse dia dentro dela."
+    },
+    {
+      "id": "tr_i_05",
+      "roll": 5,
+      "kind": "Item",
+      "name": "Orbes da",
+      "desc": "Comunicação Criaturas segurando esse par de orbes podem se comunicar independentemente da distância que estejam uma da outra."
+    },
+    {
+      "id": "tr_i_06",
+      "roll": 6,
+      "kind": "Item",
+      "name": "Algemas",
+      "desc": "Um par de algemas com uma chave."
+    },
+    {
+      "id": "tr_i_07",
+      "roll": 7,
+      "kind": "Item",
+      "name": "Capa Arcana",
+      "desc": "Se tiver um atributo de conjuração, a criatura usando esta capa pode ajustar sua cor, textura e tamanho."
+    },
+    {
+      "id": "tr_i_08",
+      "roll": 8,
+      "kind": "Item",
+      "name": "Rede Trançada",
+      "desc": "Você pode fazer um teste de Acuidade usando esta rede para prender uma criatura pequena. Um alvo preso pode escapar passando em um teste de ataque (16)."
+    },
+    {
+      "id": "tr_i_09",
+      "roll": 9,
+      "kind": "Item",
+      "name": "Jarro de",
+      "desc": "Fogo Derramar o líquido estranho deste jarro produz fogo imediatamente. Ele recarrega a cada descanso longo."
+    },
+    {
+      "id": "tr_i_10",
+      "roll": 10,
+      "kind": "Item",
+      "name": "Cajado Suspenso",
+      "desc": "Este cajado achatado está entalhado com runas. Quando ativado, ele fica imediatamente suspenso no ar. Até que seja desativado, ele não faz o menor movimento, não respeita as regras da realidade e não sai do lugar."
+    },
+    {
+      "id": "tr_i_11",
+      "roll": 11,
+      "kind": "Item",
+      "name": "Pedra do Glamour",
+      "desc": "Use esta pedra pequena para gravar a aparência de uma pessoa que você pode ver. Gaste 1 Ponto de Esperança para, como uma ilusão, recriar esta aparência magicamente em seu corpo."
+    },
+    {
+      "id": "tr_i_12",
+      "roll": 12,
+      "kind": "Item",
+      "name": "Baú Vazio",
+      "desc": "Este baú mágico aparenta estar vazio. Após dizer uma palavra ou ação específica para abrir o baú, você consegue ver os objetos que estão armazenados nele."
+    },
+    {
+      "id": "tr_i_13",
+      "roll": 13,
+      "kind": "Item",
+      "name": "Caixinha do Companheiro",
+      "desc": "Esta caixinha pode abrigar um companheiro animal pequeno. Enquanto o companheiro estiver lá dentro, tanto ele quanto a caixinha são imunes a todos os tipos de dano e a quaisquer efeitos prejudiciais."
+    },
+    {
+      "id": "tr_i_14",
+      "roll": 14,
+      "kind": "Item",
+      "name": "Flechas Perfurantes",
+      "desc": "3 vezes por descanso, ao acertar um ataque com uma destas flechas, você pode somar sua Proficiência à rolagem de dano."
+    },
+    {
+      "id": "tr_i_15",
+      "roll": 15,
+      "kind": "Item",
+      "name": "Pedra da",
+      "desc": "Resiliência Incruste esta pedra em uma armadura que ainda não tenha uma habilidade; ela recebe a habilidade abaixo. Resiliente: antes de marcar seu último Ponto de Armadura, role 1d6. Em um resultado 6, reduza a gravidade do dano em 1 limiar sem marcar 1 PA."
+    },
+    {
+      "id": "tr_i_16",
+      "roll": 16,
+      "kind": "Item",
+      "name": "Chave Mestra",
+      "desc": "Ao usar esta chave para abrir uma porta trancada, você faz o teste de Acuidade com vantagem."
+    },
+    {
+      "id": "tr_i_17",
+      "roll": 17,
+      "kind": "Item",
+      "name": "Prisma Arcano",
+      "desc": "Ative este prisma em um local à sua escolha. Aliados próximos dele recebem um bônus de +1 em seus testes de conjuração. Enquanto estiver ativo, o prisma não pode ser movido. Uma vez desativado, você não pode ativar o prisma novamente até o próximo descanso lon"
+    },
+    {
+      "id": "tr_i_18",
+      "roll": 18,
+      "kind": "Item",
+      "name": "Receita de",
+      "desc": "Poção de Vigor Menor Como um movimento de repouso, você pode usar o osso de uma criatura para criar uma Poção de Vigor Menor."
+    },
+    {
+      "id": "tr_i_19",
+      "roll": 19,
+      "kind": "Item",
+      "name": "Receita de",
+      "desc": "Poção de Vida Menor Como um movimento de repouso, você pode usar um frasco de sangue para criar uma Poção de Vida Menor. 129Capítulo 2: Tesouro"
+    },
+    {
+      "id": "tr_i_20",
+      "roll": 20,
+      "kind": "Item",
+      "name": "Bússolas Harmônicas",
+      "desc": "Duas bússolas que sempre apontam uma na direção da outra, não importa a distância entre elas."
+    },
+    {
+      "id": "tr_i_21",
+      "roll": 21,
+      "kind": "Item",
+      "name": "Espírito Sussurrante",
+      "desc": "Este espírito menor se acomoda na curva do seu canal auditivo, sussurrando conselhos úteis durante o combate. Uma vez por descanso curto, você pode fazer um teste de ataque com vantagem."
+    },
+    {
+      "id": "tr_i_22",
+      "roll": 22,
+      "kind": "Item",
+      "name": "Luvas-lagartixa",
+      "desc": "Você pode escalar superfícies verticais e andar no teto."
+    },
+    {
+      "id": "tr_i_23",
+      "roll": 23,
+      "kind": "Item",
+      "name": "Arquivo Infausto",
+      "desc": "Anote o nome, descrição e detalhes de até três criaturas hostis dentro deste livro. Você recebe um bônus de +1 em seus testes contra essas criaturas."
+    },
+    {
+      "id": "tr_i_24",
+      "roll": 24,
+      "kind": "Item",
+      "name": "Receita de",
+      "desc": "Frasco de Fumaça Negra Como movimento de repouso, você pode marcar 1 Ponto de Fadiga para criar um Frasco de Fumaça Negra."
+    },
+    {
+      "id": "tr_i_25",
+      "roll": 25,
+      "kind": "Item",
+      "name": "Pedra da",
+      "desc": "Brutalidade Incruste esta pedra em uma arma que ainda não tem uma habilidade; ela recebe a habilidade abaixo. Brutal: quando rolar o valor máximo em um dado de dano, role +1 dado de dano."
+    },
+    {
+      "id": "tr_i_26",
+      "roll": 26,
+      "kind": "Item",
+      "name": "Pedra do",
+      "desc": "Poder Incruste esta pedra em uma arma que ainda não tem uma habilidade; ela recebe a habilidade abaixo. Poderosa: ao acertar um ataque, role +1 dado de dano e descarte o de resultado mais baixo."
+    },
+    {
+      "id": "tr_i_27",
+      "roll": 27,
+      "kind": "Item",
+      "name": "Paraquedas",
+      "desc": "Quando estiver caindo, marque 1 Ponto de Fadiga para usar este item e planar em segurança até o chão."
+    },
+    {
+      "id": "tr_i_28",
+      "roll": 28,
+      "kind": "Item",
+      "name": "Anel do Silêncio",
+      "desc": "Gaste 1 Ponto de Esperança para ativar este anel. Seus passos não emitem sons até seu próximo descanso."
+    },
+    {
+      "id": "tr_i_29",
+      "roll": 29,
+      "kind": "Item",
+      "name": "Pingente Tranquilizante",
+      "desc": "Quando estiver prestes a marcar seu último PF, role 1d6. Se rolar 5 ou mais, você não precisa marcá-lo."
+    },
+    {
+      "id": "tr_i_30",
+      "roll": 30,
+      "kind": "Item",
+      "name": "Frasco Duplo",
+      "desc": "Este frasco pode conter dois líquidos diferentes. Alterne entre eles ativando um pequeno interruptor lateral."
+    },
+    {
+      "id": "tr_i_31",
+      "roll": 31,
+      "kind": "Item",
+      "name": "Bolsa de",
+      "desc": "Areia Errática Com um sucesso em um teste de Presença (10), você convence esta pequena bolsa a ser muito mais pesada ou leve. Além disso, se passar em um teste de Acuidade (10), você pode soprar um pouco de areia no rosto de um alvo para deixá-lo temporariamen"
+    },
+    {
+      "id": "tr_i_32",
+      "roll": 32,
+      "kind": "Item",
+      "name": "Anel da Resistência",
+      "desc": "Uma vez por descanso longo, ative este anel após ser atingido por um ataque para reduzir o dano à metade."
+    },
+    {
+      "id": "tr_i_33",
+      "roll": 33,
+      "kind": "Item",
+      "name": "Pena de Fênix",
+      "desc": "Se tiver pelo menos uma Pena de Fênix consigo quando ficar inconsciente, você recebe um bônus de +1 no teste que determina se vai ou não ficar com uma cicatriz."
+    },
+    {
+      "id": "tr_i_34",
+      "roll": 34,
+      "kind": "Item",
+      "name": "Caixa das Muitas Posses",
+      "desc": "Uma vez por descanso longo, você pode abrir essa pequena caixa e rolar 1d12. Se rolar de 1 a 6, ela está vazia. Se rolar de 7 a 10, ela tem um consumível comum aleatório. Se rolar de 11 a 12, ela tem dois consumíveis comuns aleatórios."
+    },
+    {
+      "id": "tr_i_35",
+      "roll": 35,
+      "kind": "Item",
+      "name": "Amuleto do Alcance",
+      "desc": "Você pode engastar este amuleto a uma arma de alcance corpo a corpo. 3 vezes por descanso, você pode ativar este amuleto para atacar um alvo próximo."
+    },
+    {
+      "id": "tr_i_36",
+      "roll": 36,
+      "kind": "Item",
+      "name": "Semente de",
+      "desc": "Portal Plante esta semente no chão para que um portal surja no local em 24h. Você pode usá-lo para viajar até qualquer outro lugar onde tenha plantado uma Semente de Portal. Um portal é destruído se sofrer dano mágico."
+    },
+    {
+      "id": "tr_i_37",
+      "roll": 37,
+      "kind": "Item",
+      "name": "Corrente dos",
+      "desc": "Princípios Como um movimento de repouso, você pode meditar sobre um ideal ou princípio que lhe é importante, focando sua força de vontade nesta corrente. Uma vez por descanso longo, você pode gastar 1 Ponto de Esperança para rolar 1d20 como seu Dado de Esperan"
+    },
+    {
+      "id": "tr_i_38",
+      "roll": 38,
+      "kind": "Item",
+      "name": "Amuleto do Desaparecimento",
+      "desc": "Uma vez por descanso longo, ative este amuleto para ficar Escondido até se mover. Enquanto estiver Escondido desta forma, você continua invisível mesmo que o adversário vá para onde normalmente poderia vê-lo."
+    },
+    {
+      "id": "tr_i_39",
+      "roll": 39,
+      "kind": "Item",
+      "name": "Medalhão da",
+      "desc": "Esperança Em um descanso longo, se você tiver 6 Pontos de Esperança, você pode gastar 1 Ponto de Esperança para impregnar este medalhão com sua determinação. Quando sua Esperança chegar a 0, você pode usar o medalhão para receber imediatamente 1 Ponto de Esper"
+    },
+    {
+      "id": "tr_i_40",
+      "roll": 40,
+      "kind": "Item",
+      "name": "Bolsa Infinita",
+      "desc": "Ao armazenar objetos nesta bolsa, eles ficam em uma dimensão de bolso cujo espaço nunca acaba. Você pode pegar um item de lá sempre que desejar."
+    },
+    {
+      "id": "tr_i_41",
+      "roll": 41,
+      "kind": "Item",
+      "name": "Relíquia da",
+      "desc": "Velocidade Sua Agilidade aumenta em +1. Você só pode usar uma relíquia."
+    },
+    {
+      "id": "tr_i_42",
+      "roll": 42,
+      "kind": "Item",
+      "name": "Relíquia do",
+      "desc": "Impulso Sua Força aumenta em +1. Você só pode usar uma relíquia."
+    },
+    {
+      "id": "tr_i_43",
+      "roll": 43,
+      "kind": "Item",
+      "name": "Relíquia do",
+      "desc": "Controle Sua Acuidade aumenta em +1. Você só pode usar uma relíquia."
+    },
+    {
+      "id": "tr_i_44",
+      "roll": 44,
+      "kind": "Item",
+      "name": "Relíquia da",
+      "desc": "Sintonia Seu Instinto aumenta em +1. Você só pode usar uma relíquia."
+    },
+    {
+      "id": "tr_i_45",
+      "roll": 45,
+      "kind": "Item",
+      "name": "Relíquia do",
+      "desc": "Charme Sua Presença aumenta em +1. Você só pode usar uma relíquia."
+    },
+    {
+      "id": "tr_i_46",
+      "roll": 46,
+      "kind": "Item",
+      "name": "Relíquia da",
+      "desc": "Iluminação Seu Conhecimento aumenta em +1. Você só pode usar uma relíquia."
+    },
+    {
+      "id": "tr_i_47",
+      "roll": 47,
+      "kind": "Item",
+      "name": "Relíquia do Aperfeiçoamento",
+      "desc": "Você recebe um bônus de +1 em uma Experiência à sua escolha. Você só pode usar uma relíquia."
+    },
+    {
+      "id": "tr_i_48",
+      "roll": 48,
+      "kind": "Item",
+      "name": "Pingente do Oscilume",
+      "desc": "Enquanto estiver com este pingente, suas armas de alcance corpo a corpo que causam dano físico são cobertas por filamentos brilhantes, permitindo-as atacar alvos Muito próximos."
+    },
+    {
+      "id": "tr_i_49",
+      "roll": 49,
+      "kind": "Item",
+      "name": "Botas do Passo D'água",
+      "desc": "Você consegue caminhar sobre a superfície da água como se estivesse em terreno macio."
+    },
+    {
+      "id": "tr_i_50",
+      "roll": 50,
+      "kind": "Item",
+      "name": "Companheiro de Argila",
+      "desc": "Quando esculpir esta bola de argila no formato de um companheiro animal, ela se comporta como aquele animal. Por exemplo, uma aranha de argila pode soltar teias feitas de argila, enquanto um pássaro de argila consegue voar. Ocompanheiro de argila retém suas me"
+    },
+    {
+      "id": "tr_i_51",
+      "roll": 51,
+      "kind": "Item",
+      "name": "Receita de",
+      "desc": "Pó Mítico Como um movimento de repouso você pode usar um punhado de ouro em pó para criar Pó Mítico."
+    },
+    {
+      "id": "tr_i_52",
+      "roll": 52,
+      "kind": "Item",
+      "name": "Fragmento de Memória",
+      "desc": "Uma vez por descanso longo você pode gastar 2 Pontos de Esperança para trocar uma carta de domínio da sua mão por uma da sua reserva sem pagar seu custo de troca."
+    },
+    {
+      "id": "tr_i_53",
+      "roll": 53,
+      "kind": "Item",
+      "name": "Gema da",
+      "desc": "Velocidade Incruste esta gema em uma arma. Ao fazer isso, você pode usar Agilidade para fazer testes de ataque com ela."
+    },
+    {
+      "id": "tr_i_54",
+      "roll": 54,
+      "kind": "Item",
+      "name": "Gema do",
+      "desc": "Impulso Incruste esta gema em uma arma. Ao fazer isso, você pode usar Força para fazer testes de ataque com ela."
+    },
+    {
+      "id": "tr_i_55",
+      "roll": 55,
+      "kind": "Item",
+      "name": "Gema do",
+      "desc": "Controle Incruste esta gema em uma arma. Ao fazer isso, você pode usar Acuidade para fazer testes de ataque com ela."
+    },
+    {
+      "id": "tr_i_56",
+      "roll": 56,
+      "kind": "Item",
+      "name": "Gema da",
+      "desc": "Sintonia Incruste esta gema em uma arma. Ao fazer isso, você pode usar Instinto para fazer testes de ataque com ela."
+    },
+    {
+      "id": "tr_i_57",
+      "roll": 57,
+      "kind": "Item",
+      "name": "Gema do",
+      "desc": "Charme Incruste esta gema em uma arma. Ao fazer isso, você pode usar Presença para fazer testes de ataque com ela."
+    },
+    {
+      "id": "tr_i_58",
+      "roll": 58,
+      "kind": "Item",
+      "name": "Gema da",
+      "desc": "Iluminação Incruste esta gema em uma arma. Ao fazer isso, você pode usar Conhecimento para fazer testes de ataque com ela."
+    },
+    {
+      "id": "tr_i_59",
+      "roll": 59,
+      "kind": "Item",
+      "name": "Anel da Vontade de Ferro",
+      "desc": "Uma vez por sessão, quando o mestre gastar Pontos de Medo, você pode gastar 4 Pontos de Esperança para cancelar os efeitos gerados por este gasto de Medo."
+    },
+    {
+      "id": "tr_i_60",
+      "roll": 60,
+      "kind": "Item",
+      "name": "Cinturão da Unidade",
+      "desc": "Uma vez por sessão, você pode gastar 5 Pontos de Esperança para iniciar um teste em dupla com três personagens em vez de dois. BOLSA DE AREIA ERRÁTICA SACO DE DORMIR DE ALTA QUALIDADE BÚSSOLAS HARMÔNICAS TOCHA DE ALISTAIR FLECHAS PERFURANTES GEMA DO CONTROLE G"
+    },
+    {
+      "id": "tr_c_01",
+      "roll": 1,
+      "kind": "Consumível",
+      "name": "Poção da Velocidade",
+      "desc": "Você recebe um bônus de +1 em seu próximo teste de Agilidade."
+    },
+    {
+      "id": "tr_c_02",
+      "roll": 2,
+      "kind": "Consumível",
+      "name": "Poção do Impulso",
+      "desc": "Você recebe um bônus de +1 em seu próximo teste de Força."
+    },
+    {
+      "id": "tr_c_03",
+      "roll": 3,
+      "kind": "Consumível",
+      "name": "Poção do Controle",
+      "desc": "Você recebe um bônus de +1 em seu próximo teste de Acuidade."
+    },
+    {
+      "id": "tr_c_04",
+      "roll": 4,
+      "kind": "Consumível",
+      "name": "Poção da Sintonia",
+      "desc": "Você recebe um bônus de +1 em seu próximo teste de Instinto."
+    },
+    {
+      "id": "tr_c_05",
+      "roll": 5,
+      "kind": "Consumível",
+      "name": "Poção do Charme",
+      "desc": "Você recebe um bônus de +1 em seu próximo teste de Presença."
+    },
+    {
+      "id": "tr_c_06",
+      "roll": 6,
+      "kind": "Consumível",
+      "name": "Poção da Iluminação",
+      "desc": "Você recebe um bônus de +1 em seu próximo teste de Conhecimento."
+    },
+    {
+      "id": "tr_c_07",
+      "roll": 7,
+      "kind": "Consumível",
+      "name": "Poção de Vida Menor",
+      "desc": "Recupere 1d4 Pontos de Vida."
+    },
+    {
+      "id": "tr_c_08",
+      "roll": 8,
+      "kind": "Consumível",
+      "name": "Poção de Vigor Menor",
+      "desc": "Recupere 1d4 Pontos de Fadiga."
+    },
+    {
+      "id": "tr_c_09",
+      "roll": 9,
+      "kind": "Consumível",
+      "name": "Veneno de Presâmia",
+      "desc": "Você pode aplicar este veneno a uma arma que causa dano físico para somar 1d6 em sua próxima rolagem de dano com ela."
+    },
+    {
+      "id": "tr_c_10",
+      "roll": 10,
+      "kind": "Consumível",
+      "name": "Folhas de Varik",
+      "desc": "Você pode comer as folhas para receber 2 Pontos de Esperança."
+    },
+    {
+      "id": "tr_c_11",
+      "roll": 11,
+      "kind": "Consumível",
+      "name": "Frasco de Gota Lunar",
+      "desc": "Quando beber o conteúdo deste frasco, você consegue enxergar na escuridão até seu próximo descanso."
+    },
+    {
+      "id": "tr_c_12",
+      "roll": 12,
+      "kind": "Consumível",
+      "name": "Fragmento Arcano Instável",
+      "desc": "Você pode fazer um teste de Acuidade para lançar este fragmento em um grupo distante de adversários. Alvos atingidos sofrem 1d20 de dano mág."
+    },
+    {
+      "id": "tr_c_13",
+      "roll": 13,
+      "kind": "Consumível",
+      "name": "Poção da Estabilidade",
+      "desc": "Você pode fazer um movimento de repouso adicional. 14 Veneno de Presâmia Aprimorado Você pode aplicar este veneno a uma arma que causa dano físico para somar 1d8 em sua próxima rolagem de dano com ela."
+    },
+    {
+      "id": "tr_c_15",
+      "roll": 15,
+      "kind": "Consumível",
+      "name": "Pó do Estalo",
+      "desc": "Marque 1 Ponto de Fadiga para recuperar 1 Ponto de Vida."
+    },
+    {
+      "id": "tr_c_16",
+      "roll": 16,
+      "kind": "Consumível",
+      "name": "Frasco de Fumaça Negra",
+      "desc": "Ao ser alvo de um ataque, use este frasco e role um número de d6 igual à sua Agilidade. Some o valor mais alto à sua Evasão contra este ataque."
+    },
+    {
+      "id": "tr_c_17",
+      "roll": 17,
+      "kind": "Consumível",
+      "name": "Raiz da Cambalhota",
+      "desc": "Coma esta raiz para saltar para um ponto em alcance distante uma vez sem precisar fazer teste."
+    },
+    {
+      "id": "tr_c_18",
+      "roll": 18,
+      "kind": "Consumível",
+      "name": "Molde de Argila",
+      "desc": "Você pode gastar 1 Ponto de Esperança para usar esta argila, deixando seu rosto irreconhecível até seu próximo descanso."
+    },
+    {
+      "id": "tr_c_19",
+      "roll": 19,
+      "kind": "Consumível",
+      "name": "Poção de Vida",
+      "desc": "Recupere 1d4+1 Pontos de Vida."
+    },
+    {
+      "id": "tr_c_20",
+      "roll": 20,
+      "kind": "Consumível",
+      "name": "Poção de Vigor",
+      "desc": "Recupere 1d4+1 Pontos de Fadiga."
+    },
+    {
+      "id": "tr_c_21",
+      "roll": 21,
+      "kind": "Consumível",
+      "name": "Remendo de Armadura",
+      "desc": "Ao usar este item, gaste um número qualquer de Pontos de Esperança e recuperar o mesmo número de PA."
+    },
+    {
+      "id": "tr_c_22",
+      "roll": 22,
+      "kind": "Consumível",
+      "name": "Unguento de Guelras",
+      "desc": "Você pode aplicar este unguento em seu pescoço para respirar sob a água por um número de minutos igual ao seu nível."
+    },
+    {
+      "id": "tr_c_23",
+      "roll": 23,
+      "kind": "Consumível",
+      "name": "Pergaminho da Cópia",
+      "desc": "Ao tocar outro pergaminho com este, você copia perfeitamente os conteúdos do segundo pergaminho. Após ser usado, este pergaminho se torna um pedaço de papel mundano. 24 Fragmento Arcano Aprimorado Você pode fazer um teste de Acuidade para lançar este fragmento"
+    },
+    {
+      "id": "tr_c_26",
+      "roll": 26,
+      "kind": "Consumível",
+      "name": "Poção do Impulso Maior",
+      "desc": "Você recebe um bônus de +1 em Força até seu próximo descanso."
+    },
+    {
+      "id": "tr_c_27",
+      "roll": 27,
+      "kind": "Consumível",
+      "name": "Poção do Controle Maior",
+      "desc": "Você recebe um bônus de +1 em Acuidade até seu próximo descanso."
+    },
+    {
+      "id": "tr_c_28",
+      "roll": 28,
+      "kind": "Consumível",
+      "name": "Poção da Sintonia Maior",
+      "desc": "Você recebe um bônus de +1 em Instinto até seu próximo descanso."
+    },
+    {
+      "id": "tr_c_29",
+      "roll": 29,
+      "kind": "Consumível",
+      "name": "Poção do Charme Maior",
+      "desc": "Você recebe um bônus de +1 em Presença até seu próximo descanso. 30 Poção da Iluminação Maior Você recebe um bônus de +1 em Conhecimento até seu próximo descanso."
+    },
+    {
+      "id": "tr_c_31",
+      "roll": 31,
+      "kind": "Consumível",
+      "name": "Sangue dos Yorgi",
+      "desc": "Você pode beber este sangue para desaparecer do local em que está e imediatamente aparecer em um ponto em alcance muito distante que você consiga ver."
+    },
+    {
+      "id": "tr_c_32",
+      "roll": 32,
+      "kind": "Consumível",
+      "name": "Poção Secreta de Homet",
+      "desc": "Após beber esta poção, seu próximo sucesso em um teste de ataque deve ser considerado um sucesso crítico. 33 Saliva de Espinho- -vermelho Você pode aplicar esta saliva a uma arma que cause dano físico para acrescentar 1d12 à sua próxima rolagem de dano feita c"
+    },
+    {
+      "id": "tr_c_34",
+      "roll": 34,
+      "kind": "Consumível",
+      "name": "Pedra Canalizadora",
+      "desc": "Você pode usar esta pedra para pegar uma magia ou grimório da sua reserva, usá-lo uma vez e então devolvê-lo à reserva."
+    },
+    {
+      "id": "tr_c_35",
+      "roll": 35,
+      "kind": "Consumível",
+      "name": "Pó Mítico",
+      "desc": "Você pode aplicar este pó em uma arma que causa dano mágico para acrescentar 1d12 à sua próxima rolagem de dano feita com ela."
+    },
+    {
+      "id": "tr_c_36",
+      "roll": 36,
+      "kind": "Consumível",
+      "name": "Pasta Ácida",
+      "desc": "Esta pasta corrói paredes e outras superfícies em meio a clarões de luz."
+    },
+    {
+      "id": "tr_c_37",
+      "roll": 37,
+      "kind": "Consumível",
+      "name": "Fogareiro da Esperança",
+      "desc": "Quando você usa este fogareiro, aliados próximos rolam 1d6 ao gastar"
+    },
+    {
+      "id": "tr_c_38",
+      "roll": 38,
+      "kind": "Consumível",
+      "name": "Fragmento Arcano Maior",
+      "desc": "Você pode fazer um teste de Acuidade para lançar este fragmento em um grupo distante de adversários. Alvos atingidos sofrem 4d20 de dano mág."
+    },
+    {
+      "id": "tr_c_39",
+      "roll": 39,
+      "kind": "Consumível",
+      "name": "Osso-pena",
+      "desc": "Use este osso para controlar sua velocidade de queda por um número de minutos equivalente ao seu nível."
+    },
+    {
+      "id": "tr_c_40",
+      "roll": 40,
+      "kind": "Consumível",
+      "name": "Círculo do Vazio",
+      "desc": "Marque 1 Ponto de Fadiga para criar um espaço anti-magia que se estende até o alcance distante. Nenhuma magia pode ser conjurada nesta área e criaturas dentro dela são imunes a dano mágico."
+    },
+    {
+      "id": "tr_c_41",
+      "roll": 41,
+      "kind": "Consumível",
+      "name": "Seiva da Árvore do Sol",
+      "desc": "Consuma esta seiva e role 1d6. Se tirar"
+    },
+    {
+      "id": "tr_c_43",
+      "roll": 43,
+      "kind": "Consumível",
+      "name": "Poção de Vida Maior",
+      "desc": "Recupere 1d4+2 Pontos de Vida."
+    },
+    {
+      "id": "tr_c_44",
+      "roll": 44,
+      "kind": "Consumível",
+      "name": "Poção de Vigor Maior",
+      "desc": "Recupere 1d4+2 Pontos de Fadiga."
+    },
+    {
+      "id": "tr_c_45",
+      "roll": 45,
+      "kind": "Consumível",
+      "name": "Almíscar do Ogro",
+      "desc": "Você pode usar este almíscar para evitar ser rastreado de forma mundana ou mágica até seu próximo descanso."
+    },
+    {
+      "id": "tr_c_46",
+      "roll": 46,
+      "kind": "Consumível",
+      "name": "Asas Mágicas",
+      "desc": "Você recebe asas que o permitem voar por uma quantidade de minutos equivalente ao seu nível. 47 Jarra de Vozes Perdidas Você pode abrir esta jarra para libertar um eco ensurdecedor de vozes por uma quantidade de minutos igual ao seu Instinto. Criaturas distant"
+    },
+    {
+      "id": "tr_c_48",
+      "roll": 48,
+      "kind": "Consumível",
+      "name": "Chá de Erva-dragão",
+      "desc": "Você pode beber este chá para lançar um único sopro de fogo. Faça um teste de Instinto contra todos os adversários próximos na sua frente. Alvos atingidos sofrem d20 de dano físico com sua Proficiência."
+    },
+    {
+      "id": "tr_c_49",
+      "roll": 49,
+      "kind": "Consumível",
+      "name": "Semente da",
+      "desc": "Ponte Vinhas grossas crescem do local onde você está até um ponto à sua escolha em alcance distante, permitindo que você atrevesse; elas se dissipam no seu próximo descanso curto."
+    },
+    {
+      "id": "tr_c_50",
+      "roll": 50,
+      "kind": "Consumível",
+      "name": "Seiva do Sono",
+      "desc": "Você pode beber esta poção para ter uma noite inteira de Descanso. Você recupera todos seus PF ao acordar."
+    },
+    {
+      "id": "tr_c_51",
+      "roll": 51,
+      "kind": "Consumível",
+      "name": "Ceia de Xúria",
+      "desc": "Você pode comer esta refeição para recuperar todos os seus PV e seus PF, além de receber 1d4 Pontos de Esperança."
+    },
+    {
+      "id": "tr_c_52",
+      "roll": 52,
+      "kind": "Consumível",
+      "name": "Mel da União",
+      "desc": "Este mel pode ser usado para colar objetos permanentemente em outros."
+    },
+    {
+      "id": "tr_c_53",
+      "roll": 53,
+      "kind": "Consumível",
+      "name": "Musgo Doce",
+      "desc": "Você pode consumir este musgo durante um descanso para recuperar 1d10 PV ou 1d10 PF."
+    },
+    {
+      "id": "tr_c_54",
+      "roll": 54,
+      "kind": "Consumível",
+      "name": "Poção do Encolhimento",
+      "desc": "Beba esta poção para reduzir seu tamanho à metade até decidir voltar ao normal ou até seu próximo descanso. Enquanto estiver menor, você recebe um bônus de +2 em Agilidade e –1 em sua Proficiência."
+    },
+    {
+      "id": "tr_c_55",
+      "roll": 55,
+      "kind": "Consumível",
+      "name": "Poção do Crescimento",
+      "desc": "Beba esta poção para duplicar seu tamanho até decidir voltar ao normal ou até seu próximo descanso. Enquanto estiver maior, você recebe um bônus de +2 em Força e +1 em sua Proficiência."
+    },
+    {
+      "id": "tr_c_56",
+      "roll": 56,
+      "kind": "Consumível",
+      "name": "Pedra do Conhecimento",
+      "desc": "Se você morrer com esta pedra nas mãos, um aliado pode escolher uma das cartas em sua mão e colocá-la na própria mão ou reserva. Após isso, a pedra se esfarela."
+    },
+    {
+      "id": "tr_c_57",
+      "roll": 57,
+      "kind": "Consumível",
+      "name": "Orbe Cegante",
+      "desc": "Você pode ativar este orbe para criar um clarão de luz brilhante. Todos os alvos próximos ficam Vulneráveis até marcarem PV."
+    },
+    {
+      "id": "tr_c_58",
+      "roll": 58,
+      "kind": "Consumível",
+      "name": "Chá da Morte",
+      "desc": "Após beber este chá, seu próximo sucesso crítico em um ataque mata o alvo instantaneamente. Se não tiver nenhum sucesso crítico até seu próximo descanso longo, você morre."
+    },
+    {
+      "id": "tr_c_59",
+      "roll": 59,
+      "kind": "Consumível",
+      "name": "Espelho-Maravilha",
+      "desc": "Quando sofre dano, você pode gastar"
+    },
+    {
+      "id": "tr_c_60",
+      "roll": 60,
+      "kind": "Consumível",
+      "name": "Gota Estelar",
+      "desc": "Você pode usar esta gota estelar para invocar uma tempestade de cometas, que causam 8d20 de dano físico a todos os alvos em alcance muito distante. "
+    }
   ]
 };
